@@ -105,26 +105,27 @@ final class HealthStore: ObservableObject {
         }
     }
 
-    func refresh(days: Int = 30) async {
+    func refresh(days: Int = 30, cutoffHour: Int = 0) async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         isLoading = true
         defer { isLoading = false }
 
         let cal = Calendar.current
-        let endDay = cal.startOfDay(for: Date())
-        guard let start = cal.date(byAdding: .day, value: -(days - 1), to: endDay) else { return }
-        let end = cal.date(byAdding: .day, value: 1, to: endDay) ?? Date()
+        let endBucket = cal.dayBucket(for: Date(), cutoffHour: cutoffHour)
+        guard let startBucket = cal.date(byAdding: .day, value: -(days - 1), to: endBucket) else { return }
+        let queryStart = cal.date(byAdding: .hour, value: cutoffHour, to: startBucket) ?? startBucket
+        let queryEnd = cal.date(byAdding: .hour, value: cutoffHour, to: cal.date(byAdding: .day, value: 1, to: endBucket) ?? Date()) ?? Date()
 
-        async let steps   = dailySum(quantity: stepType,    unit: .count(),                start: start, end: end)
-        async let cals    = dailySum(quantity: dietaryType, unit: .kilocalorie(),          start: start, end: end)
-        async let active  = dailySum(quantity: activeType,  unit: .kilocalorie(),          start: start, end: end)
-        async let weight  = dailyEarliest(quantity: weightType, unit: .pound(),            start: start, end: end)
+        async let steps   = dailySum(quantity: stepType,    unit: .count(),       start: queryStart, end: queryEnd, cutoffHour: cutoffHour)
+        async let cals    = dailySum(quantity: dietaryType, unit: .kilocalorie(), start: queryStart, end: queryEnd, cutoffHour: cutoffHour)
+        async let active  = dailySum(quantity: activeType,  unit: .kilocalorie(), start: queryStart, end: queryEnd, cutoffHour: cutoffHour)
+        async let weight  = dailyEarliest(quantity: weightType, unit: .pound(),   start: queryStart, end: queryEnd, cutoffHour: cutoffHour)
 
         let (s, c, a, w) = await (steps, cals, active, weight)
 
         var built: [DailySnapshot] = []
         for i in 0..<days {
-            let day = cal.date(byAdding: .day, value: i, to: start)!
+            let day = cal.date(byAdding: .day, value: i, to: startBucket)!
             built.append(DailySnapshot(
                 date: day,
                 steps: s[day].map { Int($0) },
@@ -178,7 +179,7 @@ final class HealthStore: ObservableObject {
         }
     }
 
-    private func dailyEarliest(quantity: HKQuantityType, unit: HKUnit, start: Date, end: Date) async -> [Date: Double] {
+    private func dailyEarliest(quantity: HKQuantityType, unit: HKUnit, start: Date, end: Date, cutoffHour: Int = 0) async -> [Date: Double] {
         await withCheckedContinuation { cont in
             let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
@@ -186,7 +187,7 @@ final class HealthStore: ObservableObject {
                 let cal = Calendar.current
                 var dict: [Date: Double] = [:]
                 for s in (results as? [HKQuantitySample]) ?? [] {
-                    let day = cal.startOfDay(for: s.startDate)
+                    let day = cal.dayBucket(for: s.startDate, cutoffHour: cutoffHour)
                     if dict[day] == nil {
                         dict[day] = s.quantity.doubleValue(for: unit)
                     }
@@ -197,11 +198,11 @@ final class HealthStore: ObservableObject {
         }
     }
 
-    private func dailySum(quantity: HKQuantityType, unit: HKUnit, start: Date, end: Date) async -> [Date: Double] {
+    private func dailySum(quantity: HKQuantityType, unit: HKUnit, start: Date, end: Date, cutoffHour: Int = 0) async -> [Date: Double] {
         await withCheckedContinuation { cont in
             let cal = Calendar.current
             let interval = DateComponents(day: 1)
-            let anchor = cal.startOfDay(for: start)
+            let anchor = start
             let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
             let query = HKStatisticsCollectionQuery(
                 quantityType: quantity,
@@ -214,7 +215,8 @@ final class HealthStore: ObservableObject {
                 var dict: [Date: Double] = [:]
                 results?.enumerateStatistics(from: start, to: end) { stats, _ in
                     if let q = stats.sumQuantity() {
-                        dict[cal.startOfDay(for: stats.startDate)] = q.doubleValue(for: unit)
+                        let bucket = cal.dayBucket(for: stats.startDate, cutoffHour: cutoffHour)
+                        dict[bucket] = q.doubleValue(for: unit)
                     }
                 }
                 cont.resume(returning: dict)

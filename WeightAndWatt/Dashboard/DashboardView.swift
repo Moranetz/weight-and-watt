@@ -83,7 +83,7 @@ struct DashboardView: View {
         .sheet(item: $detailDay) { day in
             DayDetailSheet(
                 day: day,
-                isToday: Calendar.current.isDateInToday(day.date),
+                isToday: Calendar.current.dayBucket(for: Date(), cutoffHour: settings.dayCutoffHour) == day.date,
                 onSaveWeight: { lb, date in saveWeightAt(lb, date: date, original: day) },
                 onSaveCalories: { kcal, date in saveCaloriesAt(kcal, date: date, original: day) },
                 onDeleteWeight: { date in deleteWeightAt(date, original: day) },
@@ -106,9 +106,13 @@ struct DashboardView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 nowTick = Date()
-                if !settings.demoMode { Task { await health.refresh() } }
+                if !settings.demoMode { Task { await health.refresh(cutoffHour: settings.dayCutoffHour) } }
                 pushWidget()
             }
+        }
+        .onChange(of: settings.dayCutoffHour) { _, _ in
+            if !settings.demoMode { Task { await health.refresh(cutoffHour: settings.dayCutoffHour) } }
+            pushWidget()
         }
         .onAppear { pushWidget() }
         .onChange(of: allSnapshots.count) { _, _ in pushWidget() }
@@ -124,7 +128,8 @@ struct DashboardView: View {
             snapshots: allSnapshots,
             stepGoal: settings.stepGoal,
             deficitTarget: settings.dailyDeficitTarget,
-            smoothing: settings.smoothingDays
+            smoothing: settings.smoothingDays,
+            cutoffHour: settings.dayCutoffHour
         )
     }
 

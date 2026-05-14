@@ -27,6 +27,7 @@
 		C53E3C0753A06799D21F24F3 /* UndoBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 732E32BAD70EC055EE3D8990 /* UndoBanner.swift */; };
 		CDEE36DFCC9DE0B810CB9330 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B57457078E630491D2AD6BF1 /* DashboardView.swift */; };
 		DDBCC3754BBB88A9630AF6B5 /* DemoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43FC80A6286EED0D0EE0F19E /* DemoStore.swift */; };
+		E24A21687F964748124ACC4B /* DayBucket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C2EF8AA20D10415E02EECDF /* DayBucket.swift */; };
 		E6231DF604B40666BF13732C /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ABC2E529ED679B4CA1753B7 /* HistoryView.swift */; };
 		EB3C7F4606B0D7344C9CF124 /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12C4B772FEC8D135735D25E6 /* Reminders.swift */; };
 		FB916CDFB3E95C7DA173A015 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3F33BD5AA6EBA82E3E4D6A28 /* SwiftUI.framework */; };
@@ -75,6 +76,7 @@
 		3B13378BB35CF922F2B4BC75 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		3F33BD5AA6EBA82E3E4D6A28 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		43FC80A6286EED0D0EE0F19E /* DemoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoStore.swift; sourceTree = "<group>"; };
+		4C2EF8AA20D10415E02EECDF /* DayBucket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayBucket.swift; sourceTree = "<group>"; };
 		553AA560D48E5568ADFEC17D /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		58431596939EAC871AFA7B2F /* DailySnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailySnapshot.swift; sourceTree = "<group>"; };
 		6AC15DA165F77192FA5BBCA3 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
@@ -169,6 +171,7 @@
 			isa = PBXGroup;
 			children = (
 				58431596939EAC871AFA7B2F /* DailySnapshot.swift */,
+				4C2EF8AA20D10415E02EECDF /* DayBucket.swift */,
 				43FC80A6286EED0D0EE0F19E /* DemoStore.swift */,
 				9B3F0FA5411EABDFA5511E99 /* Settings.swift */,
 			);
@@ -370,6 +373,7 @@
 			files = (
 				706EC8EF6B1BF98B70C2EA1A /* DailySnapshot.swift in Sources */,
 				CDEE36DFCC9DE0B810CB9330 /* DashboardView.swift in Sources */,
+				E24A21687F964748124ACC4B /* DayBucket.swift in Sources */,
 				A4D181FF6FB362756659BCC1 /* DayDetailSheet.swift in Sources */,
 				DDBCC3754BBB88A9630AF6B5 /* DemoStore.swift in Sources */,
 				5F8C669FEEF10091DCD5F014 /* EntrySheets.swift in Sources */,

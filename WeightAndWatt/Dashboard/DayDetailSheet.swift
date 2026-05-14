@@ -76,7 +76,9 @@ struct DayDetailSheet: View {
     }
 
     private var relativeLabel: String {
-        let days = Calendar.current.dateComponents([.day], from: day.date, to: Date()).day ?? 0
+        let cal = Calendar.current
+        let nowBucket = cal.dayBucket(for: Date(), cutoffHour: settings.dayCutoffHour)
+        let days = cal.dateComponents([.day], from: day.date, to: nowBucket).day ?? 0
         if days == 0 { return "Today" }
         if days == 1 { return "Yesterday" }
         return "\(days) days ago"

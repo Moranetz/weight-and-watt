@@ -125,6 +125,11 @@ struct SettingsView: View {
                        value: "\(settings.smoothingDays) d",
                        inc: { settings.smoothingDays = min(21, settings.smoothingDays + 1) },
                        dec: { settings.smoothingDays = max(3, settings.smoothingDays - 1) })
+            divider
+            stepperRow(label: "Day starts at",
+                       value: String(format: "%02d:00", settings.dayCutoffHour),
+                       inc: { settings.dayCutoffHour = min(8, settings.dayCutoffHour + 1) },
+                       dec: { settings.dayCutoffHour = max(0, settings.dayCutoffHour - 1) })
         }
         .padding(.horizontal, Theme.gutter)
     }

@@ -49,4 +49,31 @@ final class TrendTests: XCTestCase {
         XCTAssertEqual(valid.count, raw.count)
         XCTAssertLessThan(valid.last!, valid.first!)
     }
+
+    func testDayBucketMidnightCutoffMatchesStartOfDay() {
+        let cal = Calendar(identifier: .gregorian)
+        let date = cal.date(from: DateComponents(year: 2026, month: 5, day: 14, hour: 2, minute: 30))!
+        XCTAssertEqual(cal.dayBucket(for: date, cutoffHour: 0), cal.startOfDay(for: date))
+    }
+
+    func testDayBucket4amCutoffEarlyHoursBucketYesterday() {
+        let cal = Calendar(identifier: .gregorian)
+        let earlyMorning = cal.date(from: DateComponents(year: 2026, month: 5, day: 15, hour: 2, minute: 30))!
+        let yesterday = cal.date(from: DateComponents(year: 2026, month: 5, day: 14))!
+        XCTAssertEqual(cal.dayBucket(for: earlyMorning, cutoffHour: 4), yesterday)
+    }
+
+    func testDayBucket4amCutoffLateHoursStayCurrent() {
+        let cal = Calendar(identifier: .gregorian)
+        let evening = cal.date(from: DateComponents(year: 2026, month: 5, day: 14, hour: 23, minute: 0))!
+        let today = cal.date(from: DateComponents(year: 2026, month: 5, day: 14))!
+        XCTAssertEqual(cal.dayBucket(for: evening, cutoffHour: 4), today)
+    }
+
+    func testDayBucket4amCutoffOneAmTomorrowBucketsToday() {
+        let cal = Calendar(identifier: .gregorian)
+        let oneAmTomorrow = cal.date(from: DateComponents(year: 2026, month: 5, day: 15, hour: 1, minute: 0))!
+        let today = cal.date(from: DateComponents(year: 2026, month: 5, day: 14))!
+        XCTAssertEqual(cal.dayBucket(for: oneAmTomorrow, cutoffHour: 4), today)
+    }
 }

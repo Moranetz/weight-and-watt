@@ -13,7 +13,8 @@ enum WidgetSync {
         let weightSeries: [Double]
     }
 
-    static func push(snapshots: [DailySnapshot], stepGoal: Int, deficitTarget: Int, smoothing: Int) {
+    static func push(snapshots: [DailySnapshot], stepGoal: Int, deficitTarget: Int, smoothing: Int, cutoffHour: Int = 0) {
+        _ = cutoffHour // bucketed already by HealthStore; kept for future widget date label
         let trend = Trend.compute(snapshots, window: smoothing)
         let today = snapshots.last
         let tdee = trend.estimatedTDEE ?? 0

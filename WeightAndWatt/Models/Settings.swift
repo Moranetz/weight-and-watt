@@ -70,6 +70,7 @@ final class AppSettings: ObservableObject {
     @AppStorage("stepGoal") var stepGoal: Int = 8000
     @AppStorage("demoMode") var demoMode: Bool = true
     @AppStorage("dailyDeficitTarget") var dailyDeficitTarget: Int = 240
+    @AppStorage("dayCutoffHour") var dayCutoffHour: Int = 0
     @AppStorage("onboardingComplete") var onboardingComplete: Bool = false
     @AppStorage("reminderEnabled") var reminderEnabled: Bool = false
     @AppStorage("reminderHour") var reminderHour: Int = 8

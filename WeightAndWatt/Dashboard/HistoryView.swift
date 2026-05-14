@@ -119,7 +119,9 @@ struct HistoryView: View {
     }
 
     private func relativeLabel(for date: Date) -> String {
-        let days = Calendar.current.dateComponents([.day], from: date, to: Date()).day ?? 0
+        let cal = Calendar.current
+        let nowBucket = cal.dayBucket(for: Date(), cutoffHour: settings.dayCutoffHour)
+        let days = cal.dateComponents([.day], from: date, to: nowBucket).day ?? 0
         if days == 0 { return "today" }
         if days == 1 { return "yesterday" }
         return "\(days)d ago"
