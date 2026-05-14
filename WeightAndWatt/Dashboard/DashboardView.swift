@@ -127,6 +127,9 @@ struct DashboardView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             nowTick = Date()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .weightAndWattOpenWeighIn)) { _ in
+            showingWeighIn = true
+        }
     }
 
     private func pushWidget() {
@@ -195,6 +198,14 @@ struct DashboardView: View {
         HStack(alignment: .firstTextBaseline) {
             Text(nowTick, format: .dateTime.weekday(.wide).month(.abbreviated).day())
                 .font(Theme.titleFont)
+            if settings.paused {
+                Text("PAUSED")
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(1)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Capsule().fill(Color.orange.opacity(0.2)))
+                    .foregroundStyle(.orange)
+            }
             Spacer()
             Button {
                 Haptics.tap()
@@ -302,13 +313,32 @@ struct DashboardView: View {
     }
 
     private var calibratingHero: some View {
-        HStack(alignment: .lastTextBaseline, spacing: 8) {
-            Text("—")
-                .font(.system(size: 56, weight: .light, design: .serif).monospacedDigit())
-                .foregroundStyle(.secondary)
-            Text("calibrating · \(trend.calibrationDaysRemaining) more weigh-ins")
-                .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+        let needed = 8
+        let have = needed - trend.calibrationDaysRemaining
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                Text("—")
+                    .font(.system(size: 56, weight: .light, design: .serif).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Text("calibrating")
+                    .font(Theme.secondaryFont)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("\(max(0, have)) of \(needed)")
+                    .font(.system(size: 13, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            calibrationDots(have: max(0, have), total: needed)
+        }
+    }
+
+    private func calibrationDots(have: Int, total: Int) -> some View {
+        HStack(spacing: 6) {
+            ForEach(0..<total, id: \.self) { i in
+                Circle()
+                    .fill(i < have ? Color.accentColor : Color.primary.opacity(0.12))
+                    .frame(width: 8, height: 8)
+            }
             Spacer()
         }
     }
@@ -338,8 +368,12 @@ struct DashboardView: View {
                              value: today?.proteinG.map { "\(Int($0)) g" } ?? "—",
                              trailing: AnyView(proteinTrailing),
                              action: { Haptics.tap(); detailDay = today })
+                    if today?.fatG != nil || today?.carbG != nil {
+                        cardDivider
+                        macroSecondaryRow
+                    }
                 }
-                if let active = today?.activeEnergyKcal {
+                if let active = today?.activeEnergyKcal, !settings.showMacros {
                     cardDivider
                     todayRow(label: "Active",
                              value: "\(energyDisplay(active)) \(settings.energyUnit.label)",
@@ -364,6 +398,7 @@ struct DashboardView: View {
     }
 
     private var proteinShortfallNote: String? {
+        guard !settings.paused else { return nil }
         guard settings.showMacros,
               let target = proteinTargetG, target > 0,
               let actual = today?.proteinG else { return nil }
@@ -414,6 +449,41 @@ struct DashboardView: View {
         let smoothed = trend.smoothedWeights.compactMap { $0 }
         guard smoothed.count >= 8 else { return 0 }
         return smoothed.last! - smoothed[smoothed.count - 8]
+    }
+
+    private var macroSecondaryRow: some View {
+        HStack(spacing: 0) {
+            macroBlock(label: "Fat", grams: today?.fatG, kcalPerG: 9)
+            divLine
+            macroBlock(label: "Carb", grams: today?.carbG, kcalPerG: 4)
+            divLine
+            macroBlock(label: "Active", value: today?.activeEnergyKcal.map { "\(energyDisplay($0))" })
+        }
+        .frame(height: 56)
+    }
+
+    private var divLine: some View {
+        Rectangle().fill(Color.primary.opacity(0.06)).frame(width: 0.5, height: 24)
+    }
+
+    private func macroBlock(label: String, grams: Double?, kcalPerG: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(grams.map { "\(Int($0)) g" } ?? "—")
+                .font(.system(size: 15, weight: .regular).monospacedDigit())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18)
+    }
+
+    private func macroBlock(label: String, value: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(value ?? "—")
+                .font(.system(size: 15, weight: .regular).monospacedDigit())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18)
     }
 
     private var proteinTargetG: Int? {

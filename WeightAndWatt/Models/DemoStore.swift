@@ -23,6 +23,19 @@ final class DemoStore {
         }
     }
 
+    @MainActor
+    func appendCaloriesToToday(_ delta: Int, settings: AppSettings) {
+        guard var snapshots = load(), let last = snapshots.last else { return }
+        let updated = DailySnapshot(
+            date: last.date, steps: last.steps, weightLb: last.weightLb,
+            caloriesEaten: (last.caloriesEaten ?? 0) + delta,
+            activeEnergyKcal: last.activeEnergyKcal,
+            proteinG: last.proteinG, fatG: last.fatG, carbG: last.carbG
+        )
+        snapshots[snapshots.count - 1] = updated
+        save(snapshots)
+    }
+
     private struct CodableSnapshot: Codable {
         let date: Date
         let steps: Int?

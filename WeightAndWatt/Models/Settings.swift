@@ -31,6 +31,20 @@ enum CardShape: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+enum ActivityLevel: String, CaseIterable, Identifiable, Codable {
+    case sedentary, active, athlete
+    var id: String { rawValue }
+    var label: String { rawValue.capitalized }
+    /// g protein per kg bodyweight, per peer-reviewed deficit literature
+    var proteinPerKg: Double {
+        switch self {
+        case .sedentary: return 1.2  // PROT-AGE / general DRI floor
+        case .active:    return 1.6  // Hector & Phillips, ISSN — deficit floor
+        case .athlete:   return 2.2  // Helms et al. — lean trained cutting
+        }
+    }
+}
+
 enum Density: String, CaseIterable, Identifiable, Codable {
     case compact, comfortable, roomy
     var id: String { rawValue }
@@ -76,7 +90,14 @@ final class AppSettings: ObservableObject {
     // when paired with resistance training. Source: Hector & Phillips (Int J Sport Nutr Exerc
     // Metab, 2018) and ISSN Position Stand (Jäger et al., 2017). Verified against PubMed 2026-05-14.
     @AppStorage("proteinPerKg") var proteinPerKg: Double = 1.6
+    @AppStorage("paused") var paused: Bool = false
+    @AppStorage("activityRaw") private var activityRaw: String = ActivityLevel.active.rawValue
     @AppStorage("onboardingComplete") var onboardingComplete: Bool = false
+
+    var activity: ActivityLevel {
+        get { ActivityLevel(rawValue: activityRaw) ?? .active }
+        set { activityRaw = newValue.rawValue; proteinPerKg = newValue.proteinPerKg; objectWillChange.send() }
+    }
     @AppStorage("reminderEnabled") var reminderEnabled: Bool = false
     @AppStorage("reminderHour") var reminderHour: Int = 8
     @AppStorage("cardShapeRaw") private var cardShapeRaw: String = CardShape.rounded.rawValue

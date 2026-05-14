@@ -64,6 +64,20 @@ struct SettingsView: View {
 
     private var healthBlock: some View {
         VStack(spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: settings.paused ? "pause.circle.fill" : "play.circle.fill")
+                    .font(.system(size: 22))
+                    .foregroundStyle(settings.paused ? Color.orange : Color.accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Vacation mode")
+                        .font(.system(size: 16, weight: .medium))
+                    Text(settings.paused ? "Maintenance recalc frozen, deficit warnings hidden" : "Active — TDEE updates daily")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Toggle("", isOn: $settings.paused).labelsHidden()
+            }
             HStack(spacing: 12) {
                 Image(systemName: "heart.text.square.fill")
                     .font(.system(size: 22))
@@ -148,11 +162,15 @@ struct SettingsView: View {
             .frame(height: 48)
             if settings.showMacros {
                 divider
+                segmentedRow(label: "Activity",
+                             selection: Binding(get: { settings.activity }, set: { settings.activity = $0 }),
+                             options: ActivityLevel.allCases) { $0.label }
+                divider
                 stepperRow(label: "Protein per kg",
                            value: String(format: "%.1f g", settings.proteinPerKg),
                            inc: { settings.proteinPerKg = min(2.4, settings.proteinPerKg + 0.1) },
                            dec: { settings.proteinPerKg = max(0.8, settings.proteinPerKg - 0.1) })
-                Text("1.6 g/kg is the lower bound shown to preserve lean mass during a caloric deficit when paired with resistance training (Hector & Phillips, Int J Sport Nutr Exerc Metab, 2018; Jäger et al., ISSN Position Stand, 2017). Not medical advice; lower for kidney disease, higher for trained athletes cutting.")
+                Text("Sedentary 1.2 / Active 1.6 / Athlete 2.2 g/kg per Hector & Phillips (Int J Sport Nutr Exerc Metab, 2018), ISSN Position Stand 2017, Helms 2014. Activity preset writes to the per-kg stepper; tweak below if needed. Not medical advice; lower for kidney disease.")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary.opacity(0.8))
                     .padding(.top, 12)

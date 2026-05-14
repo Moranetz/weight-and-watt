@@ -43,6 +43,7 @@ targets:
       - path: WeightAndWattWidget
         excludes:
           - "WeightAndWattWidget.entitlements"
+      - path: WeightAndWatt/QuickIntents.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.weightandwatt.widget
@@ -53,6 +54,26 @@ targets:
     dependencies:
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
+
+  WeightAndWattWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: WeightAndWattWatch
+        excludes:
+          - "WeightAndWattWatch.entitlements"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.weightandwatt.watchkitapp
+        INFOPLIST_FILE: WeightAndWattWatch/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: WeightAndWattWatch/WeightAndWattWatch.entitlements
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTED_PLATFORMS: "watchos watchsimulator"
+        SDKROOT: watchos
+        TARGETED_DEVICE_FAMILY: "4"
+        WATCHOS_DEPLOYMENT_TARGET: "10.0"
 
   WeightAndWattTests:
     type: bundle.unit-test

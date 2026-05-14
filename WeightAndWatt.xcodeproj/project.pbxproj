@@ -10,8 +10,11 @@
 		134DE85437ABAB5F22B5397E /* WeightAndWattWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30E0582E996A51F4908B5904 /* WeightAndWattWidget.swift */; };
 		2B16EA3DC9E4FB781ACD28A1 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 318C57051E51ECF3AE51E1D3 /* WidgetKit.framework */; };
 		3EB83667A7E9D75A351C1718 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AC15DA165F77192FA5BBCA3 /* OnboardingView.swift */; };
+		3ED1E0D8024FFC083A6A1481 /* WeightAndWattWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608670535FFA5C42C78919B9 /* WeightAndWattWatchApp.swift */; };
 		4074BF1FFB5319063F2ED68F /* WeightAndWattApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A6A822B4A99BC8CB5042AB /* WeightAndWattApp.swift */; };
+		509BE32399ECCEA28B7149B7 /* QuickIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972084CB548BF56D48B35B93 /* QuickIntents.swift */; };
 		5354CE4E4A2514347B01B7C9 /* WeightAndWattWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CDFD348689BB11EBD7D09CCE /* WeightAndWattWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		58D9FA7A72BC9A629F1C1308 /* QuickIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972084CB548BF56D48B35B93 /* QuickIntents.swift */; };
 		5F8C669FEEF10091DCD5F014 /* EntrySheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2D3BF9EC8261D50D60D1611 /* EntrySheets.swift */; };
 		639B492AB9B0465CE2933B1E /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3FE3BBE6F4F41F36AAE2531 /* Haptics.swift */; };
 		69E64BEC6EF45B126EA96F55 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B13378BB35CF922F2B4BC75 /* SettingsView.swift */; };
@@ -80,14 +83,18 @@
 		4C2EF8AA20D10415E02EECDF /* DayBucket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayBucket.swift; sourceTree = "<group>"; };
 		553AA560D48E5568ADFEC17D /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		58431596939EAC871AFA7B2F /* DailySnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailySnapshot.swift; sourceTree = "<group>"; };
+		608670535FFA5C42C78919B9 /* WeightAndWattWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightAndWattWatchApp.swift; sourceTree = "<group>"; };
 		6AC15DA165F77192FA5BBCA3 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		732E32BAD70EC055EE3D8990 /* UndoBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoBanner.swift; sourceTree = "<group>"; };
 		83993CEE0C338CE76BE6E13D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		85DC94054DA7F49A25A9EBE3 /* WeightAndWattWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WeightAndWattWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8644234683ACC77274D75CE6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		92A6A822B4A99BC8CB5042AB /* WeightAndWattApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightAndWattApp.swift; sourceTree = "<group>"; };
+		972084CB548BF56D48B35B93 /* QuickIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickIntents.swift; sourceTree = "<group>"; };
 		9ABC2E529ED679B4CA1753B7 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		9B3F0FA5411EABDFA5511E99 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		B57457078E630491D2AD6BF1 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		C0DF2299902A031E30AD2E46 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C2D3BF9EC8261D50D60D1611 /* EntrySheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntrySheets.swift; sourceTree = "<group>"; };
 		C7C86444078D822BF24F30CF /* HealthStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthStore.swift; sourceTree = "<group>"; };
 		CB259D0953C7744BD7B28D96 /* WeightAndWatt.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WeightAndWatt.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -186,6 +193,7 @@
 			children = (
 				CCBB541248161091AA6E2713 /* WeightAndWatt */,
 				185CA26B575A4045550C11E3 /* WeightAndWattTests */,
+				9973BE3C271D060C835744A0 /* WeightAndWattWatch */,
 				290677A0C14C537080E6A698 /* WeightAndWattWidget */,
 				B4EE4E53230F3FAED563F946 /* Frameworks */,
 				C9BE61C1FF3AEF3B0397AD22 /* Products */,
@@ -200,6 +208,15 @@
 				3B13378BB35CF922F2B4BC75 /* SettingsView.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		9973BE3C271D060C835744A0 /* WeightAndWattWatch */ = {
+			isa = PBXGroup;
+			children = (
+				C0DF2299902A031E30AD2E46 /* Info.plist */,
+				608670535FFA5C42C78919B9 /* WeightAndWattWatchApp.swift */,
+			);
+			path = WeightAndWattWatch;
 			sourceTree = "<group>";
 		};
 		B4EE4E53230F3FAED563F946 /* Frameworks */ = {
@@ -217,6 +234,7 @@
 			children = (
 				CB259D0953C7744BD7B28D96 /* WeightAndWatt.app */,
 				FAA90E557579D5A48C091AC6 /* WeightAndWattTests.xctest */,
+				85DC94054DA7F49A25A9EBE3 /* WeightAndWattWatch.app */,
 				CDFD348689BB11EBD7D09CCE /* WeightAndWattWidget.appex */,
 			);
 			name = Products;
@@ -227,6 +245,7 @@
 			children = (
 				07BA60824171E94D80273BBD /* Assets.xcassets */,
 				83993CEE0C338CE76BE6E13D /* Info.plist */,
+				972084CB548BF56D48B35B93 /* QuickIntents.swift */,
 				92A6A822B4A99BC8CB5042AB /* WeightAndWattApp.swift */,
 				D90FF8B2B2AE9B8E8203127A /* WidgetSync.swift */,
 				2AABBDB178143FD3B3F2952A /* Dashboard */,
@@ -307,6 +326,23 @@
 			productReference = CB259D0953C7744BD7B28D96 /* WeightAndWatt.app */;
 			productType = "com.apple.product-type.application";
 		};
+		98191C0C0D8A5650199C211E /* WeightAndWattWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 728BEA1FC2249C16D55C912A /* Build configuration list for PBXNativeTarget "WeightAndWattWatch" */;
+			buildPhases = (
+				06962EF5BC3435407803DEA7 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WeightAndWattWatch;
+			packageProductDependencies = (
+			);
+			productName = WeightAndWattWatch;
+			productReference = 85DC94054DA7F49A25A9EBE3 /* WeightAndWattWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -324,6 +360,10 @@
 						ProvisioningStyle = Automatic;
 					};
 					8034DA6D8D4A7A7D1F829FC9 = {
+						DevelopmentTeam = Q242KWQD56;
+						ProvisioningStyle = Automatic;
+					};
+					98191C0C0D8A5650199C211E = {
 						DevelopmentTeam = Q242KWQD56;
 						ProvisioningStyle = Automatic;
 					};
@@ -345,6 +385,7 @@
 			targets = (
 				8034DA6D8D4A7A7D1F829FC9 /* WeightAndWatt */,
 				015CB1AA4F4C756336FEC1B0 /* WeightAndWattTests */,
+				98191C0C0D8A5650199C211E /* WeightAndWattWatch */,
 				64D36CDC73000598A04BEBB8 /* WeightAndWattWidget */,
 			);
 		};
@@ -362,6 +403,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		06962EF5BC3435407803DEA7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3ED1E0D8024FFC083A6A1481 /* WeightAndWattWatchApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		1FF3D905B350A635E96F1604 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -386,6 +435,7 @@
 				93EE02BDD017CD5ED42C99D5 /* HealthStore.swift in Sources */,
 				E6231DF604B40666BF13732C /* HistoryView.swift in Sources */,
 				3EB83667A7E9D75A351C1718 /* OnboardingView.swift in Sources */,
+				58D9FA7A72BC9A629F1C1308 /* QuickIntents.swift in Sources */,
 				EB3C7F4606B0D7344C9CF124 /* Reminders.swift in Sources */,
 				A8C77197B7A7D035522CCFE0 /* Settings.swift in Sources */,
 				69E64BEC6EF45B126EA96F55 /* SettingsView.swift in Sources */,
@@ -401,6 +451,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				509BE32399ECCEA28B7149B7 /* QuickIntents.swift in Sources */,
 				134DE85437ABAB5F22B5397E /* WeightAndWattWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -510,7 +561,6 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -555,6 +605,23 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		651AC51B042E526392820166 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = WeightAndWattWatch/WeightAndWattWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = WeightAndWattWatch/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.melmarion.weightandwatt.watchkitapp;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Release;
 		};
@@ -619,7 +686,6 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -666,6 +732,23 @@
 			};
 			name = Debug;
 		};
+		E2B4749C1F6C06ACDEFFD7B9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = WeightAndWattWatch/WeightAndWattWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = WeightAndWattWatch/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.melmarion.weightandwatt.watchkitapp;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -683,6 +766,15 @@
 			buildConfigurations = (
 				4C381C12F3E4E66D4FA64F5D /* Debug */,
 				0BD13710FFD1A1EBBE2FEB40 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		728BEA1FC2249C16D55C912A /* Build configuration list for PBXNativeTarget "WeightAndWattWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E2B4749C1F6C06ACDEFFD7B9 /* Debug */,
+				651AC51B042E526392820166 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

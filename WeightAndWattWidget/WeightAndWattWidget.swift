@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import AppIntents
 
 struct WeightAndWattEntry: TimelineEntry {
     let date: Date
@@ -102,18 +103,31 @@ struct WeightAndWattWidgetEntryView: View {
     private var medium: some View {
         HStack(spacing: 14) {
             small.frame(width: 130)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Weight").font(.system(size: 10, weight: .medium)).tracking(0.5).foregroundStyle(.secondary)
-                MiniSparkline(values: entry.weightSeries)
-                    .frame(height: 40)
-                Spacer()
-                Text("Maintenance \(entry.tdee) kcal")
-                    .font(.system(size: 11).monospacedDigit())
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Quick log").font(.system(size: 10, weight: .medium)).tracking(0.5).foregroundStyle(.secondary)
+                quickButton(label: "+250 cal", intent: QuickAddCalories(amount: 250))
+                quickButton(label: "+500 cal", intent: QuickAddCalories(amount: 500))
+                quickButton(label: "Weigh-in", intent: QuickWeighIn())
+                Spacer(minLength: 0)
+                Text("Maint \(entry.tdee) kcal")
+                    .font(.system(size: 10).monospacedDigit())
+                    .foregroundStyle(.secondary.opacity(0.7))
             }
         }
         .padding(12)
         .containerBackground(for: .widget) { Color(.systemBackground) }
+    }
+
+    private func quickButton<I: AppIntent>(label: String, intent: I) -> some View {
+        Button(intent: intent) {
+            Text(label)
+                .font(.system(size: 12, weight: .medium))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(Color.primary.opacity(0.08)))
+                .foregroundStyle(.primary)
+        }
+        .buttonStyle(.plain)
     }
 }
 
