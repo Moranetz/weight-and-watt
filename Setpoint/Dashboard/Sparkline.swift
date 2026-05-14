@@ -62,6 +62,7 @@ struct Sparkline: View {
 
 struct CalGapBars: View {
     let gaps: [Int]
+    var todayIndex: Int = -1
     var body: some View {
         GeometryReader { geo in
             let count = max(gaps.count, 1)
@@ -76,19 +77,22 @@ struct CalGapBars: View {
                     .offset(y: mid - Theme.hairline / 2)
 
                 HStack(alignment: .center, spacing: 1) {
-                    ForEach(Array(gaps.enumerated()), id: \.offset) { _, g in
+                    ForEach(Array(gaps.enumerated()), id: \.offset) { i, g in
                         let h = (CGFloat(abs(g)) / absMax) * (geo.size.height / 2) * 0.9
+                        let isToday = i == todayIndex
+                        let surplusFill: Color = isToday ? Color.primary.opacity(0.85) : Color.primary.opacity(0.35)
+                        let deficitFill: Color = isToday ? Color.accentColor : Color.accentColor.opacity(0.85)
                         VStack(spacing: 0) {
                             if g > 0 {
                                 Rectangle()
-                                    .fill(Color.primary.opacity(0.35))
-                                    .frame(width: barW, height: max(h, 1))
+                                    .fill(surplusFill)
+                                    .frame(width: isToday ? barW + 2 : barW, height: max(h, 1))
                                 Color.clear.frame(width: barW, height: max(h, 1))
                             } else {
                                 Color.clear.frame(width: barW, height: max(h, 1))
                                 Rectangle()
-                                    .fill(Color.accentColor)
-                                    .frame(width: barW, height: max(h, 1))
+                                    .fill(deficitFill)
+                                    .frame(width: isToday ? barW + 2 : barW, height: max(h, 1))
                             }
                         }
                     }

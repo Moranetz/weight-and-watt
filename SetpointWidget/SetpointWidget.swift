@@ -1,0 +1,153 @@
+import WidgetKit
+import SwiftUI
+
+struct SetpointEntry: TimelineEntry {
+    let date: Date
+    let calGap: Int
+    let target: Int
+    let inDeficit: Bool
+    let stepsMet: Bool
+    let tdee: Int
+    let weightDelta: Double
+    let weightSeries: [Double]
+}
+
+struct SetpointProvider: TimelineProvider {
+    func placeholder(in context: Context) -> SetpointEntry {
+        sample()
+    }
+    func getSnapshot(in context: Context, completion: @escaping (SetpointEntry) -> Void) {
+        completion(loadFromGroup() ?? sample())
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<SetpointEntry>) -> Void) {
+        let entry = loadFromGroup() ?? sample()
+        let next = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date()
+        completion(Timeline(entries: [entry], policy: .after(next)))
+    }
+
+    private func sample() -> SetpointEntry {
+        SetpointEntry(date: Date(), calGap: -68, target: 1578, inDeficit: true,
+                      stepsMet: true, tdee: 1818, weightDelta: -0.2,
+                      weightSeries: [181.0, 180.9, 180.8, 180.6, 180.5, 180.4, 180.3, 180.2, 180.1, 180.0])
+    }
+
+    private func loadFromGroup() -> SetpointEntry? {
+        let url = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: "group.com.melmarion.setpoint")?
+            .appendingPathComponent("widget.json")
+        guard let url, let data = try? Data(contentsOf: url),
+              let decoded = try? JSONDecoder().decode(WidgetPayload.self, from: data) else { return nil }
+        return SetpointEntry(date: decoded.date, calGap: decoded.calGap, target: decoded.target,
+                             inDeficit: decoded.inDeficit, stepsMet: decoded.stepsMet,
+                             tdee: decoded.tdee, weightDelta: decoded.weightDelta,
+                             weightSeries: decoded.weightSeries)
+    }
+}
+
+struct WidgetPayload: Codable {
+    let date: Date
+    let calGap: Int
+    let target: Int
+    let inDeficit: Bool
+    let stepsMet: Bool
+    let tdee: Int
+    let weightDelta: Double
+    let weightSeries: [Double]
+}
+
+struct SetpointWidgetEntryView: View {
+    var entry: SetpointEntry
+    @Environment(\.widgetFamily) var family
+
+    var body: some View {
+        switch family {
+        case .systemSmall: small
+        case .systemMedium: medium
+        default: small
+        }
+    }
+
+    private var calGapText: String {
+        entry.inDeficit ? "−\(abs(entry.calGap))" : "+\(entry.calGap)"
+    }
+
+    private var small: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Cal gap").font(.system(size: 10, weight: .medium)).tracking(0.5).foregroundStyle(.secondary)
+                Spacer()
+                Image(systemName: entry.stepsMet ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 12))
+                    .foregroundStyle(entry.stepsMet ? Color.accentColor : .secondary.opacity(0.5))
+            }
+            Text(calGapText)
+                .font(.system(size: 36, weight: .light, design: .serif).monospacedDigit())
+                .foregroundStyle(entry.inDeficit ? Color.accentColor : .primary)
+            Text("\(entry.tdee) maint.")
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(.secondary)
+            Spacer()
+            HStack(spacing: 4) {
+                Image(systemName: entry.weightDelta < 0 ? "arrow.down" : "arrow.up")
+                    .font(.system(size: 9))
+                Text(String(format: "%.1f lb 7d", abs(entry.weightDelta)))
+                    .font(.system(size: 11).monospacedDigit())
+            }
+            .foregroundStyle(entry.weightDelta < 0 ? Color.accentColor : .secondary)
+        }
+        .padding(12)
+        .containerBackground(for: .widget) { Color(.systemBackground) }
+    }
+
+    private var medium: some View {
+        HStack(spacing: 14) {
+            small.frame(width: 130)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Weight").font(.system(size: 10, weight: .medium)).tracking(0.5).foregroundStyle(.secondary)
+                MiniSparkline(values: entry.weightSeries)
+                    .frame(height: 40)
+                Spacer()
+                Text("Maintenance \(entry.tdee) kcal")
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(12)
+        .containerBackground(for: .widget) { Color(.systemBackground) }
+    }
+}
+
+struct MiniSparkline: View {
+    let values: [Double]
+    var body: some View {
+        GeometryReader { geo in
+            guard let lo = values.min(), let hi = values.max(), hi > lo else {
+                return AnyView(EmptyView())
+            }
+            let stepX = geo.size.width / CGFloat(max(values.count - 1, 1))
+            let path = Path { p in
+                for (i, v) in values.enumerated() {
+                    let x = CGFloat(i) * stepX
+                    let norm = (v - lo) / (hi - lo)
+                    let y = geo.size.height - CGFloat(norm) * geo.size.height
+                    if i == 0 { p.move(to: CGPoint(x: x, y: y)) }
+                    else { p.addLine(to: CGPoint(x: x, y: y)) }
+                }
+            }
+            return AnyView(path.stroke(Color.primary.opacity(0.85), lineWidth: 1.2))
+        }
+    }
+}
+
+@main
+struct SetpointWidget: Widget {
+    let kind = "SetpointWidget"
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: SetpointProvider()) { entry in
+            SetpointWidgetEntryView(entry: entry)
+        }
+        .configurationDisplayName("Setpoint")
+        .description("Today's cal gap and weight trend.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}

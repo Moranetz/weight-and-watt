@@ -6,91 +6,298 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    HStack(spacing: 12) {
-                        Image(systemName: "heart.text.square.fill")
-                            .font(.system(size: 22))
-                            .foregroundStyle(Color.pink)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Apple Health")
-                                .font(.system(size: 16, weight: .medium))
-                            Text(healthStatus)
-                                .font(.system(size: 13))
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button(healthAction) {
-                            Task { await health.requestAuthorization() }
-                        }
-                        .font(.system(size: 14, weight: .medium))
-                        .disabled(health.auth == .requesting || health.auth == .unavailable)
-                    }
-                    Toggle("Use demo data", isOn: $settings.demoMode)
-                } header: {
-                    Text("Data source")
-                } footer: {
-                    Text("Setpoint reads steps, weight, and dietary energy from Health. Demo mode uses synthetic 30-day data so you can see the dashboard before connecting.")
-                }
+        ScrollView {
+            VStack(spacing: 0) {
+                topBar
+                healthBlock
+                Hairline()
+                section("Units")
+                unitsBlock
+                Hairline()
+                section("Goals")
+                goalsBlock
+                Hairline()
+                section("Appearance")
+                appearanceBlock
+                Hairline()
+                section("Reminders")
+                reminderBlock
+                Hairline()
+                section("Data")
+                dataBlock
+                Spacer(minLength: 60)
+            }
+        }
+        .background(Color(.systemBackground))
+    }
 
-                Section("Units") {
-                    Picker("Weight", selection: Binding(
-                        get: { settings.weightUnit },
-                        set: { settings.weightUnit = $0 })) {
-                        ForEach(WeightUnit.allCases) { Text($0.label).tag($0) }
-                    }
-                    Picker("Energy", selection: Binding(
-                        get: { settings.energyUnit },
-                        set: { settings.energyUnit = $0 })) {
-                        ForEach(EnergyUnit.allCases) { Text($0.label).tag($0) }
+    private var topBar: some View {
+        HStack {
+            Text("Settings")
+                .font(Theme.titleFont)
+            Spacer()
+            Button("Done") {
+                Haptics.tap()
+                dismiss()
+            }
+            .font(.system(size: 17, weight: .medium))
+        }
+        .padding(.horizontal, Theme.gutter)
+        .padding(.top, 12)
+        .padding(.bottom, 24)
+    }
+
+    private func section(_ title: String) -> some View {
+        HStack {
+            Text(title).sectionLabel()
+            Spacer()
+        }
+        .padding(.horizontal, Theme.gutter)
+        .padding(.top, 28)
+        .padding(.bottom, 12)
+    }
+
+    // MARK: blocks
+
+    private var healthBlock: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 12) {
+                Image(systemName: "heart.text.square.fill")
+                    .font(.system(size: 22))
+                    .foregroundStyle(Color.pink)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Apple Health")
+                        .font(.system(size: 16, weight: .medium))
+                    Text(healthStatus)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(healthAction) {
+                    Haptics.tap()
+                    if health.auth == .denied {
+                        health.openIOSSettings()
+                    } else {
+                        Task { await health.requestAuthorization() }
                     }
                 }
+                .font(.system(size: 14, weight: .medium))
+                .disabled(health.auth == .requesting || health.auth == .unavailable)
+            }
+            HStack {
+                Text("Use demo data")
+                    .font(Theme.labelFont)
+                Spacer()
+                Toggle("", isOn: $settings.demoMode)
+                    .labelsHidden()
+            }
+        }
+        .padding(.horizontal, Theme.gutter)
+        .padding(.top, 4)
+    }
 
-                Section("Goals") {
-                    Stepper("Step goal: \(settings.stepGoal.formatted())",
-                            value: $settings.stepGoal, in: 2000...20000, step: 500)
-                    Stepper("Daily deficit: \(settings.dailyDeficitTarget) \(settings.energyUnit.label)",
-                            value: $settings.dailyDeficitTarget, in: 0...1000, step: 50)
-                    Stepper("Smoothing window: \(settings.smoothingDays) d",
-                            value: $settings.smoothingDays, in: 3...21)
-                }
+    private var unitsBlock: some View {
+        VStack(spacing: 0) {
+            segmentedRow(label: "Weight",
+                         selection: Binding(get: { settings.weightUnit }, set: { settings.weightUnit = $0 }),
+                         options: WeightUnit.allCases) { $0.label }
+            divider
+            segmentedRow(label: "Energy",
+                         selection: Binding(get: { settings.energyUnit }, set: { settings.energyUnit = $0 }),
+                         options: EnergyUnit.allCases) { $0.label }
+        }
+        .padding(.horizontal, Theme.gutter)
+    }
 
-                Section("Accent") {
-                    HStack(spacing: 14) {
-                        ForEach(AccentChoice.allCases) { choice in
-                            Button {
-                                settings.accent = choice
-                            } label: {
-                                Circle()
-                                    .fill(choice.color)
-                                    .frame(width: 28, height: 28)
-                                    .overlay(
-                                        Circle()
-                                            .stroke(Color.primary,
-                                                    lineWidth: settings.accent == choice ? 1.5 : 0)
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(choice.label)
+    private var goalsBlock: some View {
+        VStack(spacing: 0) {
+            stepperRow(label: "Step goal",
+                       value: settings.stepGoal.formatted(),
+                       inc: { settings.stepGoal = min(20000, settings.stepGoal + 500) },
+                       dec: { settings.stepGoal = max(2000, settings.stepGoal - 500) })
+            divider
+            stepperRow(label: "Daily deficit",
+                       value: "\(settings.dailyDeficitTarget) \(settings.energyUnit.label)",
+                       inc: { settings.dailyDeficitTarget = min(1000, settings.dailyDeficitTarget + 50) },
+                       dec: { settings.dailyDeficitTarget = max(0, settings.dailyDeficitTarget - 50) })
+            divider
+            stepperRow(label: "Smoothing",
+                       value: "\(settings.smoothingDays) d",
+                       inc: { settings.smoothingDays = min(21, settings.smoothingDays + 1) },
+                       dec: { settings.smoothingDays = max(3, settings.smoothingDays - 1) })
+        }
+        .padding(.horizontal, Theme.gutter)
+    }
+
+    private var appearanceBlock: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Accent")
+                    .font(Theme.labelFont)
+                Spacer()
+                HStack(spacing: 12) {
+                    ForEach(AccentChoice.allCases) { choice in
+                        Button {
+                            Haptics.soft()
+                            settings.accent = choice
+                        } label: {
+                            Circle()
+                                .fill(choice.color)
+                                .frame(width: 24, height: 24)
+                                .overlay(
+                                    Circle()
+                                        .stroke(Color.primary,
+                                                lineWidth: settings.accent == choice ? 1.5 : 0)
+                                )
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(choice.label)
                     }
-                    .padding(.vertical, 4)
                 }
             }
-            .navigationTitle("Settings")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
+            .frame(height: 48)
+            divider
+            segmentedRow(label: "Card shape",
+                         selection: Binding(get: { settings.cardShape }, set: { settings.cardShape = $0 }),
+                         options: CardShape.allCases) { $0.label }
+            divider
+            segmentedRow(label: "Density",
+                         selection: Binding(get: { settings.density }, set: { settings.density = $0 }),
+                         options: Density.allCases) { $0.label }
+        }
+        .padding(.horizontal, Theme.gutter)
+    }
+
+    private var reminderBlock: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Daily weigh-in reminder")
+                    .font(Theme.labelFont)
+                Spacer()
+                Toggle("", isOn: Binding(get: { settings.reminderEnabled },
+                                          set: { newValue in
+                    settings.reminderEnabled = newValue
+                    Task { await Reminders.apply(enabled: newValue, hour: settings.reminderHour) }
+                }))
+                    .labelsHidden()
+            }
+            .frame(height: 48)
+            if settings.reminderEnabled {
+                divider
+                stepperRow(label: "At",
+                           value: String(format: "%02d:00", settings.reminderHour),
+                           inc: {
+                    settings.reminderHour = min(23, settings.reminderHour + 1)
+                    Task { await Reminders.apply(enabled: true, hour: settings.reminderHour) }
+                },
+                           dec: {
+                    settings.reminderHour = max(0, settings.reminderHour - 1)
+                    Task { await Reminders.apply(enabled: true, hour: settings.reminderHour) }
+                })
+            }
+        }
+        .padding(.horizontal, Theme.gutter)
+    }
+
+    private var dataBlock: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Export CSV")
+                    .font(Theme.labelFont)
+                Spacer()
+                ShareLink(item: Exporter.csv(settings.demoMode ? (DemoStore.shared.load() ?? MockData.ninetyDays()) : health.snapshots),
+                          preview: SharePreview("setpoint.csv")) {
+                    Text("Share")
+                        .font(.system(size: 14, weight: .medium))
+                }
+            }
+            .frame(height: 48)
+            divider
+            HStack {
+                Text("Seed Health with demo data")
+                    .font(Theme.labelFont)
+                Spacer()
+                Button("Seed") {
+                    Haptics.tap()
+                    Task { await health.seedDemoSamples() }
+                }
+                .font(.system(size: 14, weight: .medium))
+                .disabled(health.auth != .authorized)
+            }
+            .frame(height: 48)
+        }
+        .padding(.horizontal, Theme.gutter)
+    }
+
+    // MARK: helpers
+
+    private var divider: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.06))
+            .frame(height: Theme.hairline)
+    }
+
+    private func segmentedRow<T: Hashable & Identifiable>(label: String, selection: Binding<T>, options: [T], title: @escaping (T) -> String) -> some View {
+        HStack {
+            Text(label)
+                .font(Theme.labelFont)
+            Spacer()
+            HStack(spacing: 4) {
+                ForEach(options) { opt in
+                    Button {
+                        Haptics.soft()
+                        selection.wrappedValue = opt
+                    } label: {
+                        Text(title(opt))
+                            .font(.system(size: 13, weight: .medium))
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(
+                                Capsule()
+                                    .fill(selection.wrappedValue == opt ? Color.primary.opacity(0.08) : .clear)
+                            )
+                            .foregroundStyle(selection.wrappedValue == opt ? .primary : .secondary)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
+        .frame(height: 48)
+    }
+
+    private func stepperRow(label: String, value: String, inc: @escaping () -> Void, dec: @escaping () -> Void) -> some View {
+        HStack {
+            Text(label)
+                .font(Theme.labelFont)
+            Spacer()
+            Text(value)
+                .font(Theme.valueFont)
+                .foregroundStyle(.secondary)
+                .padding(.trailing, 12)
+            HStack(spacing: 0) {
+                Button { Haptics.soft(); dec() } label: {
+                    Image(systemName: "minus")
+                        .frame(width: 36, height: 32)
+                        .contentShape(Rectangle())
+                }
+                Rectangle().fill(Color.primary.opacity(0.1)).frame(width: Theme.hairline, height: 20)
+                Button { Haptics.soft(); inc() } label: {
+                    Image(systemName: "plus")
+                        .frame(width: 36, height: 32)
+                        .contentShape(Rectangle())
+                }
+            }
+            .background(
+                Capsule().fill(Color.primary.opacity(0.06))
+            )
+            .buttonStyle(.plain)
+        }
+        .frame(height: 56)
     }
 
     private var healthStatus: String {
         switch health.auth {
         case .unknown: return "Not connected"
-        case .requesting: return "Requesting access…"
+        case .requesting: return "Requesting…"
         case .authorized:
             let n = health.snapshots.compactMap { $0.weightLb }.count
             return "Connected · \(n) weigh-ins"

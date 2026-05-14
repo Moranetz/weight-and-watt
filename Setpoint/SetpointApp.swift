@@ -7,15 +7,22 @@ struct SetpointApp: App {
 
     var body: some Scene {
         WindowGroup {
-            DashboardView()
-                .environmentObject(settings)
-                .environmentObject(health)
-                .tint(settings.accent.color)
-                .task {
-                    if !settings.demoMode {
-                        await health.requestAuthorization()
-                    }
+            Group {
+                if settings.onboardingComplete {
+                    DashboardView()
+                } else {
+                    OnboardingView()
                 }
+            }
+            .environmentObject(settings)
+            .environmentObject(health)
+            .tint(settings.accent.color)
+            .task {
+                if let cached = DemoStore.shared.load() { _ = cached }
+                if !settings.demoMode && settings.onboardingComplete {
+                    await health.requestAuthorization()
+                }
+            }
         }
     }
 }

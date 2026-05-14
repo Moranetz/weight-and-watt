@@ -43,9 +43,65 @@ final class HealthStore: ObservableObject {
             try await store.requestAuthorization(toShare: writeTypes, read: readTypes)
             auth = .authorized
             await refresh()
+            startObserving()
         } catch {
             auth = .denied
             lastError = error.localizedDescription
+        }
+    }
+
+    func openIOSSettings() {
+        #if canImport(UIKit)
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+        }
+        #endif
+    }
+
+    func seedDemoSamples() async {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let mock = MockData.thirtyDays()
+        var samples: [HKQuantitySample] = []
+        for snap in mock {
+            let day = snap.date
+            if let lb = snap.weightLb {
+                let q = HKQuantity(unit: .pound(), doubleValue: lb)
+                samples.append(HKQuantitySample(type: weightType, quantity: q, start: day, end: day))
+            }
+            if let kcal = snap.caloriesEaten {
+                let q = HKQuantity(unit: .kilocalorie(), doubleValue: Double(kcal))
+                samples.append(HKQuantitySample(type: dietaryType, quantity: q, start: day, end: day))
+            }
+            if let active = snap.activeEnergyKcal {
+                let q = HKQuantity(unit: .kilocalorie(), doubleValue: Double(active))
+                samples.append(HKQuantitySample(type: activeType, quantity: q, start: day, end: day))
+            }
+            if let steps = snap.steps {
+                let q = HKQuantity(unit: .count(), doubleValue: Double(steps))
+                let end = cal.date(byAdding: .hour, value: 23, to: day) ?? day
+                samples.append(HKQuantitySample(type: stepType, quantity: q, start: day, end: end))
+            }
+            _ = today
+        }
+        do {
+            try await store.save(samples)
+            await refresh()
+        } catch {
+            lastError = "Seed failed: \(error.localizedDescription)"
+        }
+    }
+
+    func startObserving() {
+        guard auth == .authorized else { return }
+        for type in [stepType, weightType, dietaryType, activeType] {
+            let q = HKObserverQuery(sampleType: type, predicate: nil) { [weak self] _, completion, _ in
+                Task { @MainActor in await self?.refresh() }
+                completion()
+            }
+            store.execute(q)
+            store.enableBackgroundDelivery(for: type, frequency: .hourly) { _, _ in }
         }
     }
 

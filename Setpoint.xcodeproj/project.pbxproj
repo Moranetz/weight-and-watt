@@ -7,36 +7,100 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		12F579E682C727533DDFBA62 /* SetpointWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BADD63EC1472C0E82B9EE63 /* SetpointWidget.swift */; };
+		1E34F0398E6EC11A5506B919 /* Exporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C742D42BF159300696C455B /* Exporter.swift */; };
+		1F95891FD4456C545C47D175 /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B08D9C432AB32FD2AA8393F /* Reminders.swift */; };
 		3C94974C0284779004D61FBB /* SetpointApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D4B28A3F9A32A6068E0101 /* SetpointApp.swift */; };
+		3CAC5C77CC8B635C2DDFE632 /* SetpointWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C3740B35E844BC905375E1B1 /* SetpointWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		43E5896EBEF592789085B5BE /* DailySnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84AE4BD11106287DCAF6D9AE /* DailySnapshot.swift */; };
 		578AA6273A5D5CCCE08243A3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E4331FA600B9E9FC698CB6A1 /* Assets.xcassets */; };
 		65655DB09C1A3F28B3D8E900 /* Sparkline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB3FF84F21B1CB220DE14E8 /* Sparkline.swift */; };
 		72F5D1CE22DBC90DCBA447C0 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0234F796E63E8489B3BC80A0 /* Settings.swift */; };
+		8A5F31014F31913CB3D22473 /* DemoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FB251FA3C96D126419B1ED2 /* DemoStore.swift */; };
 		938B5A61A39246FD673F8628 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D394BEB6775A9965DC1E79F6 /* Theme.swift */; };
 		953E19346B9973060C7A06BB /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F22635CA7A9D5767A392136C /* DashboardView.swift */; };
+		9F56F453523732195E1AA9C9 /* WidgetSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DFF6B034074928DD2861997 /* WidgetSync.swift */; };
+		B34253BD70BCD6322F6CFA14 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 90817A1900FED836915F0899 /* SwiftUI.framework */; };
+		BA108AD07F26DC75D082F293 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22A461752ADF3227B1D41C78 /* OnboardingView.swift */; };
 		BC141F8F810137D5EB0D8090 /* HealthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB4BDF8DAEA490D82192261E /* HealthStore.swift */; };
 		C70F5AF21F11BCE57357607D /* EntrySheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67B1B7B095CDCB40D4D689DA /* EntrySheets.swift */; };
+		C7C5B6305AA0DB3793C24658 /* TrendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FCC95D5AD1FFF178051873D /* TrendTests.swift */; };
+		CEC885BCE26B22F35090F0C0 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B0F24E73DE824E8D5E5689E /* Haptics.swift */; };
 		E3CE01052ADE44FDC7E4BD92 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F687A366929C794A778651D4 /* HealthKit.framework */; };
 		F3A4724E2E33F41A46326EC1 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02736C86E95D0C5D392FD8B7 /* SettingsView.swift */; };
+		F40F134E40218618124B0F1F /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F34DF7C66762055263722079 /* WidgetKit.framework */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		9AE7E5DA7A9AEBD106D124DC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F83763348B423F98172D00DD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8C55D1C7C9532553D3F712CF;
+			remoteInfo = Setpoint;
+		};
+		A5298A22D8F57708D4911005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F83763348B423F98172D00DD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9992C65D7B112294B2E9C62D;
+			remoteInfo = SetpointWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		0B7796B891F28E29BE1D51C5 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				3CAC5C77CC8B635C2DDFE632 /* SetpointWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0234F796E63E8489B3BC80A0 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		02736C86E95D0C5D392FD8B7 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		08D4B28A3F9A32A6068E0101 /* SetpointApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetpointApp.swift; sourceTree = "<group>"; };
 		096A0371ACAE610215BC31E7 /* Setpoint.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Setpoint.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0FCC95D5AD1FFF178051873D /* TrendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendTests.swift; sourceTree = "<group>"; };
+		1C742D42BF159300696C455B /* Exporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exporter.swift; sourceTree = "<group>"; };
+		1DFF6B034074928DD2861997 /* WidgetSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSync.swift; sourceTree = "<group>"; };
+		22A461752ADF3227B1D41C78 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		2B0F24E73DE824E8D5E5689E /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		3FB251FA3C96D126419B1ED2 /* DemoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoStore.swift; sourceTree = "<group>"; };
+		4BADD63EC1472C0E82B9EE63 /* SetpointWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetpointWidget.swift; sourceTree = "<group>"; };
+		5E54E098D04DCA11803D9B72 /* SetpointTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SetpointTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		67B1B7B095CDCB40D4D689DA /* EntrySheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntrySheets.swift; sourceTree = "<group>"; };
 		6CB3FF84F21B1CB220DE14E8 /* Sparkline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sparkline.swift; sourceTree = "<group>"; };
 		84AE4BD11106287DCAF6D9AE /* DailySnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailySnapshot.swift; sourceTree = "<group>"; };
+		90817A1900FED836915F0899 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		9B08D9C432AB32FD2AA8393F /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
 		B8C1AF02E9A783D1D85610DF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C3740B35E844BC905375E1B1 /* SetpointWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = SetpointWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C4FE1E9E5ABD362B17C7C4DE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D394BEB6775A9965DC1E79F6 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		E4331FA600B9E9FC698CB6A1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F22635CA7A9D5767A392136C /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		F34DF7C66762055263722079 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		F687A366929C794A778651D4 /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
 		FB4BDF8DAEA490D82192261E /* HealthStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		32F5265C59970158E5859565 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F40F134E40218618124B0F1F /* WidgetKit.framework in Frameworks */,
+				B34253BD70BCD6322F6CFA14 /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		64F998A4A063E1D3C6280AB7 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -48,18 +112,39 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		128D72C72190E3932B383F9C /* SetpointTests */ = {
+			isa = PBXGroup;
+			children = (
+				0FCC95D5AD1FFF178051873D /* TrendTests.swift */,
+			);
+			path = SetpointTests;
+			sourceTree = "<group>";
+		};
 		1B5CEC1E92382BC90530CAB2 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				1C742D42BF159300696C455B /* Exporter.swift */,
+				9B08D9C432AB32FD2AA8393F /* Reminders.swift */,
 				02736C86E95D0C5D392FD8B7 /* SettingsView.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		27DC1FBB34040DAC2786603B /* SetpointWidget */ = {
+			isa = PBXGroup;
+			children = (
+				C4FE1E9E5ABD362B17C7C4DE /* Info.plist */,
+				4BADD63EC1472C0E82B9EE63 /* SetpointWidget.swift */,
+			);
+			path = SetpointWidget;
 			sourceTree = "<group>";
 		};
 		2C5523BEBCCFA8DF3A51341A = {
 			isa = PBXGroup;
 			children = (
 				EED50E89E738076388CE324C /* Setpoint */,
+				128D72C72190E3932B383F9C /* SetpointTests */,
+				27DC1FBB34040DAC2786603B /* SetpointWidget */,
 				9CBD3BFD059153D6555EE55E /* Frameworks */,
 				EFAFC84ED005BA130EC27024 /* Products */,
 			);
@@ -68,6 +153,7 @@
 		4A58F7A183AB27A93536E5BC /* Theme */ = {
 			isa = PBXGroup;
 			children = (
+				2B0F24E73DE824E8D5E5689E /* Haptics.swift */,
 				D394BEB6775A9965DC1E79F6 /* Theme.swift */,
 			);
 			path = Theme;
@@ -85,6 +171,8 @@
 			isa = PBXGroup;
 			children = (
 				F687A366929C794A778651D4 /* HealthKit.framework */,
+				90817A1900FED836915F0899 /* SwiftUI.framework */,
+				F34DF7C66762055263722079 /* WidgetKit.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -93,9 +181,18 @@
 			isa = PBXGroup;
 			children = (
 				84AE4BD11106287DCAF6D9AE /* DailySnapshot.swift */,
+				3FB251FA3C96D126419B1ED2 /* DemoStore.swift */,
 				0234F796E63E8489B3BC80A0 /* Settings.swift */,
 			);
 			path = Models;
+			sourceTree = "<group>";
+		};
+		B1EF88749572B75561BA2EE0 /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				22A461752ADF3227B1D41C78 /* OnboardingView.swift */,
+			);
+			path = Onboarding;
 			sourceTree = "<group>";
 		};
 		B772F9EC3BF24492DE29E978 /* Dashboard */ = {
@@ -114,9 +211,11 @@
 				E4331FA600B9E9FC698CB6A1 /* Assets.xcassets */,
 				B8C1AF02E9A783D1D85610DF /* Info.plist */,
 				08D4B28A3F9A32A6068E0101 /* SetpointApp.swift */,
+				1DFF6B034074928DD2861997 /* WidgetSync.swift */,
 				B772F9EC3BF24492DE29E978 /* Dashboard */,
 				99ECA3CD2564C371C2460002 /* Health */,
 				9E8772552A54B0003117B0B6 /* Models */,
+				B1EF88749572B75561BA2EE0 /* Onboarding */,
 				1B5CEC1E92382BC90530CAB2 /* Settings */,
 				4A58F7A183AB27A93536E5BC /* Theme */,
 			);
@@ -127,6 +226,8 @@
 			isa = PBXGroup;
 			children = (
 				096A0371ACAE610215BC31E7 /* Setpoint.app */,
+				5E54E098D04DCA11803D9B72 /* SetpointTests.xctest */,
+				C3740B35E844BC905375E1B1 /* SetpointWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -141,10 +242,12 @@
 				EFE9285449E62B964C845B66 /* Sources */,
 				615FBB031892926BD7655DB3 /* Resources */,
 				64F998A4A063E1D3C6280AB7 /* Frameworks */,
+				0B7796B891F28E29BE1D51C5 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				5B5F6DD3AD2AECE6ABEA37BC /* PBXTargetDependency */,
 			);
 			name = Setpoint;
 			packageProductDependencies = (
@@ -152,6 +255,42 @@
 			productName = Setpoint;
 			productReference = 096A0371ACAE610215BC31E7 /* Setpoint.app */;
 			productType = "com.apple.product-type.application";
+		};
+		9992C65D7B112294B2E9C62D /* SetpointWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B82C026F080CE4C819581275 /* Build configuration list for PBXNativeTarget "SetpointWidget" */;
+			buildPhases = (
+				E13440A5EB81951D1B22FE95 /* Sources */,
+				32F5265C59970158E5859565 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SetpointWidget;
+			packageProductDependencies = (
+			);
+			productName = SetpointWidget;
+			productReference = C3740B35E844BC905375E1B1 /* SetpointWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C6A66D1A0D82BDB476A23147 /* SetpointTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C7F9AB133CA10278C978AA10 /* Build configuration list for PBXNativeTarget "SetpointTests" */;
+			buildPhases = (
+				CF70BE541209C6FD93188925 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3C047189651AE0C00A2D250C /* PBXTargetDependency */,
+			);
+			name = SetpointTests;
+			packageProductDependencies = (
+			);
+			productName = SetpointTests;
+			productReference = 5E54E098D04DCA11803D9B72 /* SetpointTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -165,6 +304,13 @@
 					8C55D1C7C9532553D3F712CF = {
 						DevelopmentTeam = Q242KWQD56;
 						ProvisioningStyle = Automatic;
+					};
+					9992C65D7B112294B2E9C62D = {
+						DevelopmentTeam = Q242KWQD56;
+						ProvisioningStyle = Automatic;
+					};
+					C6A66D1A0D82BDB476A23147 = {
+						DevelopmentTeam = Q242KWQD56;
 					};
 				};
 			};
@@ -183,6 +329,8 @@
 			projectRoot = "";
 			targets = (
 				8C55D1C7C9532553D3F712CF /* Setpoint */,
+				C6A66D1A0D82BDB476A23147 /* SetpointTests */,
+				9992C65D7B112294B2E9C62D /* SetpointWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -199,25 +347,95 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		CF70BE541209C6FD93188925 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C7C5B6305AA0DB3793C24658 /* TrendTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E13440A5EB81951D1B22FE95 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				12F579E682C727533DDFBA62 /* SetpointWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		EFE9285449E62B964C845B66 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				43E5896EBEF592789085B5BE /* DailySnapshot.swift in Sources */,
 				953E19346B9973060C7A06BB /* DashboardView.swift in Sources */,
+				8A5F31014F31913CB3D22473 /* DemoStore.swift in Sources */,
 				C70F5AF21F11BCE57357607D /* EntrySheets.swift in Sources */,
+				1E34F0398E6EC11A5506B919 /* Exporter.swift in Sources */,
+				CEC885BCE26B22F35090F0C0 /* Haptics.swift in Sources */,
 				BC141F8F810137D5EB0D8090 /* HealthStore.swift in Sources */,
+				BA108AD07F26DC75D082F293 /* OnboardingView.swift in Sources */,
+				1F95891FD4456C545C47D175 /* Reminders.swift in Sources */,
 				3C94974C0284779004D61FBB /* SetpointApp.swift in Sources */,
 				72F5D1CE22DBC90DCBA447C0 /* Settings.swift in Sources */,
 				F3A4724E2E33F41A46326EC1 /* SettingsView.swift in Sources */,
 				65655DB09C1A3F28B3D8E900 /* Sparkline.swift in Sources */,
 				938B5A61A39246FD673F8628 /* Theme.swift in Sources */,
+				9F56F453523732195E1AA9C9 /* WidgetSync.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		3C047189651AE0C00A2D250C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8C55D1C7C9532553D3F712CF /* Setpoint */;
+			targetProxy = 9AE7E5DA7A9AEBD106D124DC /* PBXContainerItemProxy */;
+		};
+		5B5F6DD3AD2AECE6ABEA37BC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9992C65D7B112294B2E9C62D /* SetpointWidget */;
+			targetProxy = A5298A22D8F57708D4911005 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		1B39330A59447AD82D883541 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.melmarion.setpoint.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Setpoint.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Setpoint";
+			};
+			name = Release;
+		};
+		22E1F8467762CEBDD46F95B1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SetpointWidget/SetpointWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = SetpointWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.melmarion.setpoint.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		5A82775E085E329711C10367 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -273,7 +491,6 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Setpoint/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -282,6 +499,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -358,7 +576,6 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Setpoint/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
@@ -366,11 +583,30 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		A16EF6ACA1337B40DDE91151 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SetpointWidget/SetpointWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = SetpointWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.melmarion.setpoint.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
 		};
 		E62F01EB598F90A7E180A77C /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -393,6 +629,23 @@
 			};
 			name = Debug;
 		};
+		EAD5EA5B6C3D5C96F69D0175 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.melmarion.setpoint.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Setpoint.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Setpoint";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -405,11 +658,29 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		B82C026F080CE4C819581275 /* Build configuration list for PBXNativeTarget "SetpointWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A16EF6ACA1337B40DDE91151 /* Debug */,
+				22E1F8467762CEBDD46F95B1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		C407BE90C61E36C2C5430CA1 /* Build configuration list for PBXProject "Setpoint" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				5A82775E085E329711C10367 /* Debug */,
 				9443598445D9E64F33DC7B3B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C7F9AB133CA10278C978AA10 /* Build configuration list for PBXNativeTarget "SetpointTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EAD5EA5B6C3D5C96F69D0175 /* Debug */,
+				1B39330A59447AD82D883541 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

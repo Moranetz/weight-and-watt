@@ -1,0 +1,41 @@
+import Foundation
+
+final class DemoStore {
+    static let shared = DemoStore()
+
+    private let url: URL = {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("demo_snapshots.json")
+    }()
+
+    func load() -> [DailySnapshot]? {
+        guard let data = try? Data(contentsOf: url),
+              let codables = try? JSONDecoder().decode([CodableSnapshot].self, from: data)
+        else { return nil }
+        return codables.map { $0.toSnapshot() }
+    }
+
+    func save(_ snapshots: [DailySnapshot]) {
+        let codables = snapshots.map { CodableSnapshot(from: $0) }
+        if let data = try? JSONEncoder().encode(codables) {
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    private struct CodableSnapshot: Codable {
+        let date: Date
+        let steps: Int?
+        let weightLb: Double?
+        let caloriesEaten: Int?
+        let activeEnergyKcal: Int?
+        init(from s: DailySnapshot) {
+            self.date = s.date; self.steps = s.steps; self.weightLb = s.weightLb
+            self.caloriesEaten = s.caloriesEaten; self.activeEnergyKcal = s.activeEnergyKcal
+        }
+        func toSnapshot() -> DailySnapshot {
+            DailySnapshot(date: date, steps: steps, weightLb: weightLb,
+                          caloriesEaten: caloriesEaten, activeEnergyKcal: activeEnergyKcal)
+        }
+    }
+}

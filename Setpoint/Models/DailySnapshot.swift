@@ -12,11 +12,13 @@ struct DailySnapshot: Identifiable, Hashable {
 
 struct TrendComputation {
     let smoothedWeights: [Double?]
-    let estimatedTDEE: Int
+    let estimatedTDEE: Int?
     let tdeeDeltaFromLastWeek: Int
     let avgDailyDeficit: Int
     let projected4WeekChangeLb: Double
     let tdeeSeries: [Double?]
+    let calibrationDaysRemaining: Int
+    var isCalibrating: Bool { calibrationDaysRemaining > 0 }
 }
 
 enum Trend {
@@ -34,7 +36,7 @@ enum Trend {
 
     static func compute(_ snapshots: [DailySnapshot], window: Int) -> TrendComputation {
         let weights = snapshots.map { $0.weightLb }
-        let smoothed = smoothed(weights, window: window)
+        let smoothed = smoothedExponential(weights, alpha: 2.0 / Double(window + 1))
 
         let recent7 = snapshots.suffix(7)
         let prior7 = snapshots.dropLast(7).suffix(7)
@@ -42,13 +44,18 @@ enum Trend {
         let avgEaten7 = mean(recent7.compactMap { $0.caloriesEaten.map(Double.init) })
         let avgEatenPrior7 = mean(prior7.compactMap { $0.caloriesEaten.map(Double.init) })
 
+        let validWeights = smoothed.compactMap { $0 }
+        let validEatenDays = snapshots.compactMap { $0.caloriesEaten }.count
+
+        let canCompute = validWeights.count >= 8 && validEatenDays >= 7
+        let calibrationDaysRemaining = max(0, 8 - validWeights.count)
+
         let weeklyDelta = weeklyWeightDelta(smoothed)
         let priorWeeklyDelta = weeklyWeightDelta(Array(smoothed.dropLast(7)))
 
         let dailyCaloricDelta = (weeklyDelta * 3500.0) / 7.0
-        let tdee = avgEaten7 - dailyCaloricDelta
+        let tdeeRaw = avgEaten7 - dailyCaloricDelta
         let priorTDEE = avgEatenPrior7 - (priorWeeklyDelta * 3500.0 / 7.0)
-
         let projected4Wk = weeklyDelta * 4.0
 
         var tdeeSeries: [Double?] = []
@@ -63,12 +70,28 @@ enum Trend {
 
         return TrendComputation(
             smoothedWeights: smoothed,
-            estimatedTDEE: Int(tdee.rounded()),
-            tdeeDeltaFromLastWeek: Int((tdee - priorTDEE).rounded()),
-            avgDailyDeficit: Int(dailyCaloricDelta.rounded()),
-            projected4WeekChangeLb: projected4Wk,
-            tdeeSeries: tdeeSeries
+            estimatedTDEE: canCompute ? Int(tdeeRaw.rounded()) : nil,
+            tdeeDeltaFromLastWeek: canCompute ? Int((tdeeRaw - priorTDEE).rounded()) : 0,
+            avgDailyDeficit: canCompute ? Int(dailyCaloricDelta.rounded()) : 0,
+            projected4WeekChangeLb: canCompute ? projected4Wk : 0,
+            tdeeSeries: tdeeSeries,
+            calibrationDaysRemaining: calibrationDaysRemaining
         )
+    }
+
+    static func smoothedExponential(_ values: [Double?], alpha: Double) -> [Double?] {
+        var out: [Double?] = []
+        var ema: Double? = nil
+        for v in values {
+            guard let v else { out.append(ema); continue }
+            if let e = ema {
+                ema = alpha * v + (1 - alpha) * e
+            } else {
+                ema = v
+            }
+            out.append(ema)
+        }
+        return out
     }
 
     private static func mean(_ xs: [Double]) -> Double {
@@ -83,6 +106,31 @@ enum Trend {
 }
 
 enum MockData {
+    static func ninetyDays() -> [DailySnapshot] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        var snapshots: [DailySnapshot] = []
+        var weight = 184.0
+        let drift = -0.04
+        for i in 0..<90 {
+            let day = cal.date(byAdding: .day, value: -(89 - i), to: today)!
+            let noise = (Double((i * 1109) % 13) - 6) * 0.08
+            weight += drift + noise
+            let calsBase = 2_050 - i * 4
+            let calsVar = ((i * 7) % 11 - 5) * 60
+            let activeBase = 320 + ((i * 13) % 9) * 30
+            let stepsBase = 7_500 + ((i * 31) % 17) * 350
+            snapshots.append(DailySnapshot(
+                date: day,
+                steps: stepsBase,
+                weightLb: weight,
+                caloriesEaten: max(1_400, calsBase + calsVar),
+                activeEnergyKcal: activeBase
+            ))
+        }
+        return snapshots
+    }
+
     static func thirtyDays() -> [DailySnapshot] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())

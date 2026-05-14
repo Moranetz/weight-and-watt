@@ -18,6 +18,32 @@ enum TrendStyle: String, CaseIterable, Identifiable, Codable {
     var label: String { rawValue.capitalized }
 }
 
+enum CardShape: String, CaseIterable, Identifiable, Codable {
+    case rounded, soft, square
+    var id: String { rawValue }
+    var label: String { rawValue.capitalized }
+    var radius: CGFloat {
+        switch self {
+        case .rounded: return 16
+        case .soft:    return 6
+        case .square:  return 0
+        }
+    }
+}
+
+enum Density: String, CaseIterable, Identifiable, Codable {
+    case compact, comfortable, roomy
+    var id: String { rawValue }
+    var label: String { rawValue.capitalized }
+    var rowHeight: CGFloat {
+        switch self {
+        case .compact:     return 60
+        case .comfortable: return 72
+        case .roomy:       return 84
+        }
+    }
+}
+
 enum AccentChoice: String, CaseIterable, Identifiable, Codable {
     case ink, sage, slate, ember, plum
     var id: String { rawValue }
@@ -44,6 +70,20 @@ final class AppSettings: ObservableObject {
     @AppStorage("stepGoal") var stepGoal: Int = 8000
     @AppStorage("demoMode") var demoMode: Bool = true
     @AppStorage("dailyDeficitTarget") var dailyDeficitTarget: Int = 240
+    @AppStorage("onboardingComplete") var onboardingComplete: Bool = false
+    @AppStorage("reminderEnabled") var reminderEnabled: Bool = false
+    @AppStorage("reminderHour") var reminderHour: Int = 8
+    @AppStorage("cardShapeRaw") private var cardShapeRaw: String = CardShape.rounded.rawValue
+    @AppStorage("densityRaw")   private var densityRaw:   String = Density.comfortable.rawValue
+
+    var cardShape: CardShape {
+        get { CardShape(rawValue: cardShapeRaw) ?? .rounded }
+        set { cardShapeRaw = newValue.rawValue; objectWillChange.send() }
+    }
+    var density: Density {
+        get { Density(rawValue: densityRaw) ?? .comfortable }
+        set { densityRaw = newValue.rawValue; objectWillChange.send() }
+    }
 
     var weightUnit: WeightUnit {
         get { WeightUnit(rawValue: weightUnitRaw) ?? .lb }

@@ -11,9 +11,9 @@ settings:
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     GENERATE_INFOPLIST_FILE: NO
-    INFOPLIST_FILE: Setpoint/Info.plist
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_PREVIEWS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
 targets:
   Setpoint:
     type: application
@@ -25,6 +25,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.setpoint
+        INFOPLIST_FILE: Setpoint/Info.plist
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Setpoint/Setpoint.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -33,3 +34,36 @@ targets:
         SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
     dependencies:
       - sdk: HealthKit.framework
+      - target: SetpointWidget
+
+  SetpointWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SetpointWidget
+        excludes:
+          - "SetpointWidget.entitlements"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.setpoint.widget
+        INFOPLIST_FILE: SetpointWidget/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: SetpointWidget/SetpointWidget.entitlements
+        SKIP_INSTALL: YES
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+
+  SetpointTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SetpointTests
+    dependencies:
+      - target: Setpoint
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.setpoint.tests
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Setpoint.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Setpoint
