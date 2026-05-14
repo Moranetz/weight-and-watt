@@ -11,10 +11,13 @@ struct DashboardView: View {
     @EnvironmentObject var health: HealthStore
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var demoSnapshots: [DailySnapshot] = MockData.ninetyDays()
+    @State private var demoSnapshots: [DailySnapshot] = DemoStore.shared.load() ?? MockData.ninetyDays()
     @State private var showingSettings = false
     @State private var showingWeighIn = false
     @State private var showingCalories = false
+    @State private var showingHistory = false
+    @State private var detailDay: DailySnapshot?
+    @State private var undoAction: UndoAction?
     @State private var timeframe: Timeframe = .d30
     @State private var nowTick = Date()
 
@@ -41,20 +44,25 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                header
-                if showEmptyState {
-                    emptyState
-                } else {
-                    timeframePicker
-                    calGapHero
-                    todayCard
-                    weightTrend
-                    maintenanceHero
-                    projectedRow
+        ZStack(alignment: .bottom) {
+            ScrollView {
+                VStack(spacing: 0) {
+                    header
+                    if showEmptyState {
+                        emptyState
+                    } else {
+                        timeframePicker
+                        calGapHero
+                        todayCard
+                        weightTrend
+                        maintenanceHero
+                        projectedRow
+                    }
+                    Spacer(minLength: 60)
                 }
-                Spacer(minLength: 60)
+            }
+            if let undo = undoAction {
+                UndoBanner(action: undo, onDismiss: { undoAction = nil })
             }
         }
         .background(Color(.systemBackground))
@@ -63,13 +71,37 @@ struct DashboardView: View {
                 .environmentObject(settings)
                 .environmentObject(health)
         }
+        .sheet(isPresented: $showingHistory) {
+            HistoryView(snapshots: allSnapshots, calorieTarget: calorieTarget) { day in
+                showingHistory = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    detailDay = day
+                }
+            }
+            .environmentObject(settings)
+        }
+        .sheet(item: $detailDay) { day in
+            DayDetailSheet(
+                day: day,
+                isToday: Calendar.current.isDateInToday(day.date),
+                onSaveWeight: { lb, date in saveWeightAt(lb, date: date, original: day) },
+                onSaveCalories: { kcal, date in saveCaloriesAt(kcal, date: date, original: day) },
+                onDeleteWeight: { date in deleteWeightAt(date, original: day) },
+                onDeleteCalories: { date in deleteCaloriesAt(date, original: day) }
+            )
+            .environmentObject(settings)
+        }
         .sheet(isPresented: $showingWeighIn) {
             WeighInSheet { newWeight in logWeight(newWeight) }
                 .presentationDetents([.height(280)])
         }
         .sheet(isPresented: $showingCalories) {
-            CaloriesSheet(current: today?.caloriesEaten ?? 0) { newCals in logCalories(newCals) }
-                .presentationDetents([.height(280)])
+            CaloriesSheet(
+                current: today?.caloriesEaten ?? 0,
+                yesterdayCalories: yesterdayCalories,
+                avgLast7: avgLast7Calories
+            ) { newCals in logCalories(newCals) }
+                .presentationDetents([.height(340)])
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -155,6 +187,17 @@ struct DashboardView: View {
             Spacer()
             Button {
                 Haptics.tap()
+                showingHistory = true
+            } label: {
+                Image(systemName: "list.bullet.rectangle")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("History")
+            Button {
+                Haptics.tap()
                 showingSettings = true
             } label: {
                 Image(systemName: "slider.horizontal.3")
@@ -227,7 +270,10 @@ struct DashboardView: View {
             } else {
                 calibratingHero
             }
-            CalGapBars(gaps: dailyGaps, todayIndex: snapshots.count - 1)
+            CalGapBars(gaps: dailyGaps, todayIndex: snapshots.count - 1) { idx in
+                guard idx < snapshots.count else { return }
+                detailDay = snapshots[idx]
+            }
                 .frame(height: 96)
                 .padding(.top, 4)
             HStack {
@@ -536,32 +582,137 @@ struct DashboardView: View {
         }
     }
 
+    private var yesterdayCalories: Int? {
+        guard allSnapshots.count >= 2 else { return nil }
+        return allSnapshots[allSnapshots.count - 2].caloriesEaten
+    }
+
+    private var avgLast7Calories: Int? {
+        let recent = allSnapshots.suffix(7).compactMap { $0.caloriesEaten }
+        guard !recent.isEmpty else { return nil }
+        return recent.reduce(0, +) / recent.count
+    }
+
     private func logWeight(_ lb: Double) {
-        Haptics.confirm()
-        if settings.demoMode {
-            guard let last = demoSnapshots.last else { return }
-            demoSnapshots[demoSnapshots.count - 1] = DailySnapshot(
-                date: last.date, steps: last.steps, weightLb: lb,
-                caloriesEaten: last.caloriesEaten, activeEnergyKcal: last.activeEnergyKcal
-            )
-            DemoStore.shared.save(demoSnapshots)
-        } else {
-            Task { await health.saveWeight(lb: lb) }
+        guard let last = allSnapshots.last else { return }
+        let original = last.weightLb
+        saveWeightAt(lb, date: last.date, original: last)
+        showUndo("Weigh-in saved", original: original) { lb in
+            Task { @MainActor in
+                if let lb { _ = lb; await applyWeightUndo(lb, date: last.date) }
+                else { await deleteWeightDirect(last.date) }
+            }
         }
     }
 
     private func logCalories(_ kcal: Int) {
+        guard let last = allSnapshots.last else { return }
+        let original = last.caloriesEaten
+        saveCaloriesAt(kcal, date: last.date, original: last)
+        showUndoInt("Calories saved", original: original) { kcal in
+            Task { @MainActor in
+                if let kcal { await applyCaloriesUndo(kcal, date: last.date) }
+                else { await deleteCaloriesDirect(last.date) }
+            }
+        }
+    }
+
+    private func saveWeightAt(_ lb: Double, date: Date, original: DailySnapshot) {
         Haptics.confirm()
         if settings.demoMode {
-            guard let last = demoSnapshots.last else { return }
-            demoSnapshots[demoSnapshots.count - 1] = DailySnapshot(
-                date: last.date, steps: last.steps, weightLb: last.weightLb,
-                caloriesEaten: kcal, activeEnergyKcal: last.activeEnergyKcal
-            )
-            DemoStore.shared.save(demoSnapshots)
+            updateDemo(date: date) { snap in
+                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: lb,
+                              caloriesEaten: snap.caloriesEaten, activeEnergyKcal: snap.activeEnergyKcal)
+            }
         } else {
-            Task { await health.saveCalories(kcal: kcal) }
+            Task { await health.saveWeight(lb: lb, date: date) }
         }
+    }
+
+    private func saveCaloriesAt(_ kcal: Int, date: Date, original: DailySnapshot) {
+        Haptics.confirm()
+        if settings.demoMode {
+            updateDemo(date: date) { snap in
+                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: snap.weightLb,
+                              caloriesEaten: kcal, activeEnergyKcal: snap.activeEnergyKcal)
+            }
+        } else {
+            Task { await health.saveCalories(kcal: kcal, date: date) }
+        }
+    }
+
+    private func deleteWeightAt(_ date: Date, original: DailySnapshot) {
+        if settings.demoMode {
+            updateDemo(date: date) { snap in
+                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: nil,
+                              caloriesEaten: snap.caloriesEaten, activeEnergyKcal: snap.activeEnergyKcal)
+            }
+        } else {
+            Task { await health.deleteWeight(on: date) }
+        }
+    }
+
+    private func deleteCaloriesAt(_ date: Date, original: DailySnapshot) {
+        if settings.demoMode {
+            updateDemo(date: date) { snap in
+                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: snap.weightLb,
+                              caloriesEaten: nil, activeEnergyKcal: snap.activeEnergyKcal)
+            }
+        } else {
+            Task { await health.deleteCalories(on: date) }
+        }
+    }
+
+    private func updateDemo(date: Date, mutate: (DailySnapshot) -> DailySnapshot) {
+        let cal = Calendar.current
+        guard let i = demoSnapshots.firstIndex(where: { cal.isDate($0.date, inSameDayAs: date) }) else { return }
+        demoSnapshots[i] = mutate(demoSnapshots[i])
+        DemoStore.shared.save(demoSnapshots)
+    }
+
+    private func applyWeightUndo(_ lb: Double, date: Date) async {
+        if settings.demoMode {
+            updateDemo(date: date) { DailySnapshot(date: $0.date, steps: $0.steps, weightLb: lb,
+                                                   caloriesEaten: $0.caloriesEaten, activeEnergyKcal: $0.activeEnergyKcal) }
+        } else {
+            await health.deleteWeight(on: date)
+            await health.saveWeight(lb: lb, date: date)
+        }
+    }
+
+    private func deleteWeightDirect(_ date: Date) async {
+        if settings.demoMode {
+            updateDemo(date: date) { DailySnapshot(date: $0.date, steps: $0.steps, weightLb: nil,
+                                                   caloriesEaten: $0.caloriesEaten, activeEnergyKcal: $0.activeEnergyKcal) }
+        } else {
+            await health.deleteWeight(on: date)
+        }
+    }
+
+    private func applyCaloriesUndo(_ kcal: Int, date: Date) async {
+        if settings.demoMode {
+            updateDemo(date: date) { DailySnapshot(date: $0.date, steps: $0.steps, weightLb: $0.weightLb,
+                                                   caloriesEaten: kcal, activeEnergyKcal: $0.activeEnergyKcal) }
+        } else {
+            await health.deleteCalories(on: date)
+            await health.saveCalories(kcal: kcal, date: date)
+        }
+    }
+
+    private func deleteCaloriesDirect(_ date: Date) async {
+        if settings.demoMode {
+            updateDemo(date: date) { DailySnapshot(date: $0.date, steps: $0.steps, weightLb: $0.weightLb,
+                                                   caloriesEaten: nil, activeEnergyKcal: $0.activeEnergyKcal) }
+        } else {
+            await health.deleteCalories(on: date)
+        }
+    }
+
+    private func showUndo(_ label: String, original: Double?, apply: @escaping (Double?) -> Void) {
+        undoAction = UndoAction(label: label) { apply(original) }
+    }
+    private func showUndoInt(_ label: String, original: Int?, apply: @escaping (Int?) -> Void) {
+        undoAction = UndoAction(label: label) { apply(original) }
     }
 }
 

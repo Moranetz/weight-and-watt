@@ -63,6 +63,7 @@ struct Sparkline: View {
 struct CalGapBars: View {
     let gaps: [Int]
     var todayIndex: Int = -1
+    var onTap: ((Int) -> Void)? = nil
     var body: some View {
         GeometryReader { geo in
             let count = max(gaps.count, 1)
@@ -97,6 +98,14 @@ struct CalGapBars: View {
                         }
                     }
                 }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { location in
+                guard let onTap else { return }
+                let stepW = geo.size.width / CGFloat(count)
+                let idx = max(0, min(count - 1, Int(location.x / stepW)))
+                Haptics.tap()
+                onTap(idx)
             }
         }
     }

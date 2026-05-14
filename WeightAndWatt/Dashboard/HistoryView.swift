@@ -1,0 +1,127 @@
+import SwiftUI
+
+struct HistoryView: View {
+    @EnvironmentObject var settings: AppSettings
+    @Environment(\.dismiss) private var dismiss
+
+    let snapshots: [DailySnapshot]
+    let calorieTarget: Int
+    let onTapDay: (DailySnapshot) -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    ForEach(grouped, id: \.weekStart) { group in
+                        Section {
+                            ForEach(group.days) { day in
+                                row(day)
+                                    .background(Color(.systemBackground))
+                                if day.id != group.days.last?.id {
+                                    Hairline().padding(.leading, Theme.gutter)
+                                }
+                            }
+                        } header: {
+                            HStack {
+                                Text(group.weekStart, format: .dateTime.month(.abbreviated).day())
+                                    .sectionLabel()
+                                Spacer()
+                                Text("Week of")
+                                    .sectionLabel()
+                            }
+                            .padding(.horizontal, Theme.gutter)
+                            .padding(.top, 24)
+                            .padding(.bottom, 8)
+                            .background(Color(.systemBackground))
+                        }
+                    }
+                }
+                Spacer(minLength: 40)
+            }
+            .background(Color(.systemBackground))
+            .navigationTitle("History")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private struct Group {
+        let weekStart: Date
+        let days: [DailySnapshot]
+    }
+
+    private var grouped: [Group] {
+        let cal = Calendar.current
+        let buckets = Dictionary(grouping: snapshots.reversed()) { day -> Date in
+            cal.dateInterval(of: .weekOfYear, for: day.date)?.start ?? day.date
+        }
+        return buckets.keys.sorted(by: >).map { key in
+            Group(weekStart: key, days: buckets[key]!.sorted(by: { $0.date > $1.date }))
+        }
+    }
+
+    private func row(_ day: DailySnapshot) -> some View {
+        let gap = (day.caloriesEaten ?? 0) - calorieTarget
+        let weightStr: String = {
+            guard let lb = day.weightLb else { return "—" }
+            switch settings.weightUnit {
+            case .lb: return String(format: "%.1f", lb)
+            case .kg: return String(format: "%.1f", lb * 0.453592)
+            }
+        }()
+        return Button {
+            Haptics.tap()
+            onTapDay(day)
+        } label: {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(day.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                        .font(Theme.labelFont)
+                    Text(relativeLabel(for: day.date))
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(.secondary.opacity(0.7))
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(weightStr)
+                        .font(Theme.valueFont)
+                    Text(day.caloriesEaten.map { "\($0.formatted())" } ?? "—")
+                        .font(.system(size: 13).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                .frame(width: 80, alignment: .trailing)
+                gapBadge(gap, hasCalories: day.caloriesEaten != nil)
+                    .frame(width: 64, alignment: .trailing)
+            }
+            .padding(.horizontal, Theme.gutter)
+            .frame(height: 64)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableRowStyle())
+    }
+
+    @ViewBuilder
+    private func gapBadge(_ gap: Int, hasCalories: Bool) -> some View {
+        if !hasCalories {
+            Text("—")
+                .font(.system(size: 13).monospacedDigit())
+                .foregroundStyle(.secondary.opacity(0.4))
+        } else {
+            let signed = gap >= 0 ? "+\(gap)" : "−\(abs(gap))"
+            Text(signed)
+                .font(.system(size: 13, weight: .medium).monospacedDigit())
+                .foregroundStyle(gap <= 0 ? Color.accentColor : .secondary)
+        }
+    }
+
+    private func relativeLabel(for date: Date) -> String {
+        let days = Calendar.current.dateComponents([.day], from: date, to: Date()).day ?? 0
+        if days == 0 { return "today" }
+        if days == 1 { return "yesterday" }
+        return "\(days)d ago"
+    }
+}

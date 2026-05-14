@@ -1,0 +1,177 @@
+import SwiftUI
+
+struct DayDetailSheet: View {
+    @EnvironmentObject var settings: AppSettings
+    @Environment(\.dismiss) private var dismiss
+
+    let day: DailySnapshot
+    let isToday: Bool
+    let onSaveWeight: (Double, Date) -> Void
+    let onSaveCalories: (Int, Date) -> Void
+    let onDeleteWeight: (Date) -> Void
+    let onDeleteCalories: (Date) -> Void
+
+    @State private var weightText: String = ""
+    @State private var calorieText: String = ""
+    @FocusState private var focused: Field?
+
+    enum Field { case weight, calories }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 0) {
+                    header
+                    field(label: "Weight",
+                          unit: settings.weightUnit.label,
+                          text: $weightText,
+                          focus: .weight,
+                          original: originalWeightText,
+                          onDelete: day.weightLb != nil ? { onDeleteWeight(day.date); dismiss() } : nil)
+                    Hairline().padding(.leading, Theme.gutter)
+                    field(label: "Calories",
+                          unit: settings.energyUnit.label,
+                          text: $calorieText,
+                          focus: .calories,
+                          original: originalCalorieText,
+                          onDelete: day.caloriesEaten != nil ? { onDeleteCalories(day.date); dismiss() } : nil)
+                    Hairline().padding(.leading, Theme.gutter)
+                    readOnlyRow("Steps", value: day.steps.map { "\($0.formatted())" } ?? "—")
+                    Hairline().padding(.leading, Theme.gutter)
+                    readOnlyRow("Active", value: day.activeEnergyKcal.map { "\($0) kcal" } ?? "—")
+                    sourceFooter
+                }
+            }
+            .background(Color(.systemBackground))
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Save") { save() }
+                        .font(.system(size: 17, weight: .semibold))
+                        .disabled(!isDirty)
+                }
+            }
+        }
+        .onAppear {
+            weightText = originalWeightText
+            calorieText = originalCalorieText
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(day.date, format: .dateTime.weekday(.wide).month(.wide).day())
+                .font(.system(size: 24, weight: .light, design: .serif))
+            Text(isToday ? "Today" : relativeLabel)
+                .font(Theme.secondaryFont)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.gutter)
+        .padding(.top, 8)
+        .padding(.bottom, 24)
+    }
+
+    private var relativeLabel: String {
+        let days = Calendar.current.dateComponents([.day], from: day.date, to: Date()).day ?? 0
+        if days == 0 { return "Today" }
+        if days == 1 { return "Yesterday" }
+        return "\(days) days ago"
+    }
+
+    @ViewBuilder
+    private func field(label: String, unit: String, text: Binding<String>, focus: Field, original: String, onDelete: (() -> Void)?) -> some View {
+        HStack {
+            Text(label)
+                .font(Theme.labelFont)
+                .foregroundStyle(.secondary)
+            Spacer()
+            TextField(unit == "lb" || unit == "kg" ? "180.5" : "1940", text: text)
+                .keyboardType(focus == .weight ? .decimalPad : .numberPad)
+                .multilineTextAlignment(.trailing)
+                .font(Theme.valueFont)
+                .focused($focused, equals: focus)
+                .frame(width: 110)
+            Text(unit)
+                .font(Theme.secondaryFont)
+                .foregroundStyle(.secondary)
+                .frame(width: 28, alignment: .leading)
+            if let onDelete {
+                Button(action: { Haptics.warn(); onDelete() }) {
+                    Image(systemName: "trash")
+                        .foregroundStyle(.red.opacity(0.7))
+                        .frame(width: 32, height: 32)
+                }
+                .buttonStyle(.plain)
+            } else {
+                Color.clear.frame(width: 32, height: 32)
+            }
+        }
+        .padding(.horizontal, Theme.gutter)
+        .frame(height: 64)
+    }
+
+    private func readOnlyRow(_ label: String, value: String) -> some View {
+        HStack {
+            Text(label)
+                .font(Theme.labelFont)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text(value)
+                .font(Theme.valueFont)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, Theme.gutter)
+        .frame(height: 56)
+    }
+
+    private var sourceFooter: some View {
+        Text(settings.demoMode ? "Demo data — edits are local." : "Edits sync to Apple Health at this date.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, Theme.gutter)
+            .padding(.top, 24)
+    }
+
+    private var originalWeightText: String {
+        guard let lb = day.weightLb else { return "" }
+        switch settings.weightUnit {
+        case .lb: return String(format: "%.1f", lb)
+        case .kg: return String(format: "%.1f", lb * 0.453592)
+        }
+    }
+
+    private var originalCalorieText: String {
+        guard let kcal = day.caloriesEaten else { return "" }
+        switch settings.energyUnit {
+        case .kcal: return "\(kcal)"
+        case .kJ:   return "\(Int(Double(kcal) * 4.184))"
+        }
+    }
+
+    private var isDirty: Bool {
+        weightText != originalWeightText || calorieText != originalCalorieText
+    }
+
+    private func save() {
+        Haptics.confirm()
+        if weightText != originalWeightText, let v = Double(weightText) {
+            let lb: Double = settings.weightUnit == .kg ? v / 0.453592 : v
+            onSaveWeight(lb, anchorTime(for: day.date))
+        }
+        if calorieText != originalCalorieText, let v = Int(calorieText) {
+            let kcal: Int = settings.energyUnit == .kJ ? Int(Double(v) / 4.184) : v
+            onSaveCalories(kcal, anchorTime(for: day.date))
+        }
+        dismiss()
+    }
+
+    private func anchorTime(for date: Date) -> Date {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: date)
+        return cal.date(byAdding: .hour, value: 8, to: start) ?? start
+    }
+}

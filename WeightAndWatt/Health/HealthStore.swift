@@ -118,7 +118,7 @@ final class HealthStore: ObservableObject {
         async let steps   = dailySum(quantity: stepType,    unit: .count(),                start: start, end: end)
         async let cals    = dailySum(quantity: dietaryType, unit: .kilocalorie(),          start: start, end: end)
         async let active  = dailySum(quantity: activeType,  unit: .kilocalorie(),          start: start, end: end)
-        async let weight  = dailyLatest(quantity: weightType, unit: .pound(),              start: start, end: end)
+        async let weight  = dailyEarliest(quantity: weightType, unit: .pound(),            start: start, end: end)
 
         let (s, c, a, w) = await (steps, cals, active, weight)
 
@@ -155,6 +155,45 @@ final class HealthStore: ObservableObject {
             await refresh()
         } catch {
             lastError = error.localizedDescription
+        }
+    }
+
+    func deleteWeight(on day: Date) async {
+        await deleteSamples(of: weightType, on: day)
+    }
+    func deleteCalories(on day: Date) async {
+        await deleteSamples(of: dietaryType, on: day)
+    }
+
+    private func deleteSamples(of type: HKQuantityType, on day: Date) async {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: day)
+        let end = cal.date(byAdding: .day, value: 1, to: start) ?? day
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        do {
+            try await store.deleteObjects(of: type, predicate: predicate)
+            await refresh()
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    private func dailyEarliest(quantity: HKQuantityType, unit: HKUnit, start: Date, end: Date) async -> [Date: Double] {
+        await withCheckedContinuation { cont in
+            let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+            let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+            let q = HKSampleQuery(sampleType: quantity, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, results, _ in
+                let cal = Calendar.current
+                var dict: [Date: Double] = [:]
+                for s in (results as? [HKQuantitySample]) ?? [] {
+                    let day = cal.startOfDay(for: s.startDate)
+                    if dict[day] == nil {
+                        dict[day] = s.quantity.doubleValue(for: unit)
+                    }
+                }
+                cont.resume(returning: dict)
+            }
+            store.execute(q)
         }
     }
 
