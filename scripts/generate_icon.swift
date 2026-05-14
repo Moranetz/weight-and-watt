@@ -25,12 +25,12 @@ ctx.setStrokeColor(NSColor(calibratedRed: 0.65, green: 0.60, blue: 0.55, alpha: 
 ctx.setLineWidth(2)
 ctx.stroke(CGRect(x: 60, y: 60, width: size - 120, height: size - 120))
 
-// "S" monogram in NY serif, sage
+// "&" monogram in NY serif, sage
 let attrs: [NSAttributedString.Key: Any] = [
-    .font: NSFont(name: "NewYork-Light", size: 720) ?? NSFont(name: "TimesNewRomanPS-ItalicMT", size: 720) ?? NSFont.systemFont(ofSize: 720, weight: .light),
+    .font: NSFont(name: "NewYork-Light", size: 760) ?? NSFont(name: "TimesNewRomanPS-ItalicMT", size: 760) ?? NSFont.systemFont(ofSize: 760, weight: .light),
     .foregroundColor: NSColor(calibratedRed: 0.42, green: 0.55, blue: 0.45, alpha: 1)
 ]
-let str = NSAttributedString(string: "S", attributes: attrs)
+let str = NSAttributedString(string: "&", attributes: attrs)
 let textSize = str.size()
 let rect = CGRect(
     x: (CGFloat(size) - textSize.width) / 2,

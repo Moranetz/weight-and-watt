@@ -61,7 +61,11 @@ struct DashboardView: View {
                     Spacer(minLength: 60)
                 }
             }
-            if let undo = undoAction {
+            if let err = health.lastError, !showEmptyState {
+                ErrorBanner(message: "Health: \(err)",
+                            onRetry: { Task { await health.refresh(cutoffHour: settings.dayCutoffHour) } },
+                            onDismiss: { health.lastError = nil })
+            } else if let undo = undoAction {
                 UndoBanner(action: undo, onDismiss: { undoAction = nil })
             }
         }

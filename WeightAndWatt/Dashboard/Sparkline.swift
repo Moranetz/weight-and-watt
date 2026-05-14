@@ -64,6 +64,13 @@ struct CalGapBars: View {
     let gaps: [Int]
     var todayIndex: Int = -1
     var onTap: ((Int) -> Void)? = nil
+
+    private var voSummary: String {
+        let deficitDays = gaps.filter { $0 <= 0 }.count
+        let surplusDays = gaps.count - deficitDays
+        return "Cal gap chart, \(gaps.count) days. \(deficitDays) under target, \(surplusDays) over."
+    }
+
     var body: some View {
         GeometryReader { geo in
             let count = max(gaps.count, 1)
@@ -107,6 +114,9 @@ struct CalGapBars: View {
                 Haptics.tap()
                 onTap(idx)
             }
+            .accessibilityElement()
+            .accessibilityLabel(voSummary)
+            .accessibilityHint("Tap a bar to edit that day")
         }
     }
 }

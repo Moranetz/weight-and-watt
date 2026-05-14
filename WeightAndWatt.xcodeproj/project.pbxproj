@@ -15,6 +15,7 @@
 		5F8C669FEEF10091DCD5F014 /* EntrySheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2D3BF9EC8261D50D60D1611 /* EntrySheets.swift */; };
 		639B492AB9B0465CE2933B1E /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3FE3BBE6F4F41F36AAE2531 /* Haptics.swift */; };
 		69E64BEC6EF45B126EA96F55 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B13378BB35CF922F2B4BC75 /* SettingsView.swift */; };
+		6E09B35ED1ED94683021774E /* ErrorBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C10B8525A67568EDCCE437 /* ErrorBanner.swift */; };
 		706EC8EF6B1BF98B70C2EA1A /* DailySnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58431596939EAC871AFA7B2F /* DailySnapshot.swift */; };
 		717F152783B96162BD780F2C /* WidgetSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = D90FF8B2B2AE9B8E8203127A /* WidgetSync.swift */; };
 		93EE02BDD017CD5ED42C99D5 /* HealthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C86444078D822BF24F30CF /* HealthStore.swift */; };
@@ -92,6 +93,7 @@
 		CB259D0953C7744BD7B28D96 /* WeightAndWatt.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WeightAndWatt.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC2D99A02324B944438ED7C6 /* DayDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayDetailSheet.swift; sourceTree = "<group>"; };
 		CDFD348689BB11EBD7D09CCE /* WeightAndWattWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WeightAndWattWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D5C10B8525A67568EDCCE437 /* ErrorBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorBanner.swift; sourceTree = "<group>"; };
 		D90FF8B2B2AE9B8E8203127A /* WidgetSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSync.swift; sourceTree = "<group>"; };
 		DEF29AF8898B416E7B8DEE01 /* Exporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exporter.swift; sourceTree = "<group>"; };
 		E4CD043D38C21AB53851A017 /* TrendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendTests.swift; sourceTree = "<group>"; };
@@ -152,6 +154,7 @@
 				B57457078E630491D2AD6BF1 /* DashboardView.swift */,
 				CC2D99A02324B944438ED7C6 /* DayDetailSheet.swift */,
 				C2D3BF9EC8261D50D60D1611 /* EntrySheets.swift */,
+				D5C10B8525A67568EDCCE437 /* ErrorBanner.swift */,
 				9ABC2E529ED679B4CA1753B7 /* HistoryView.swift */,
 				39EE44AD6A7C99403B7DFBF7 /* Sparkline.swift */,
 				732E32BAD70EC055EE3D8990 /* UndoBanner.swift */,
@@ -377,6 +380,7 @@
 				A4D181FF6FB362756659BCC1 /* DayDetailSheet.swift in Sources */,
 				DDBCC3754BBB88A9630AF6B5 /* DemoStore.swift in Sources */,
 				5F8C669FEEF10091DCD5F014 /* EntrySheets.swift in Sources */,
+				6E09B35ED1ED94683021774E /* ErrorBanner.swift in Sources */,
 				A887CF53B97D5F4D2CEBF6AF /* Exporter.swift in Sources */,
 				639B492AB9B0465CE2933B1E /* Haptics.swift in Sources */,
 				93EE02BDD017CD5ED42C99D5 /* HealthStore.swift in Sources */,
