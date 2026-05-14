@@ -71,6 +71,11 @@ final class AppSettings: ObservableObject {
     @AppStorage("demoMode") var demoMode: Bool = true
     @AppStorage("dailyDeficitTarget") var dailyDeficitTarget: Int = 240
     @AppStorage("dayCutoffHour") var dayCutoffHour: Int = 0
+    @AppStorage("showMacros") var showMacros: Bool = true
+    // 1.6 g protein/kg bodyweight — lower bound of the protective range during caloric deficit
+    // when paired with resistance training. Source: Hector & Phillips (Int J Sport Nutr Exerc
+    // Metab, 2018) and ISSN Position Stand (Jäger et al., 2017). Verified against PubMed 2026-05-14.
+    @AppStorage("proteinPerKg") var proteinPerKg: Double = 1.6
     @AppStorage("onboardingComplete") var onboardingComplete: Bool = false
     @AppStorage("reminderEnabled") var reminderEnabled: Bool = false
     @AppStorage("reminderHour") var reminderHour: Int = 8

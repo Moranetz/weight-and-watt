@@ -17,6 +17,9 @@ struct SettingsView: View {
                 section("Goals")
                 goalsBlock
                 Hairline()
+                section("Macros")
+                macrosBlock
+                Hairline()
                 section("Appearance")
                 appearanceBlock
                 Hairline()
@@ -130,6 +133,31 @@ struct SettingsView: View {
                        value: String(format: "%02d:00", settings.dayCutoffHour),
                        inc: { settings.dayCutoffHour = min(8, settings.dayCutoffHour + 1) },
                        dec: { settings.dayCutoffHour = max(0, settings.dayCutoffHour - 1) })
+        }
+        .padding(.horizontal, Theme.gutter)
+    }
+
+    private var macrosBlock: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Track protein")
+                    .font(Theme.labelFont)
+                Spacer()
+                Toggle("", isOn: $settings.showMacros).labelsHidden()
+            }
+            .frame(height: 48)
+            if settings.showMacros {
+                divider
+                stepperRow(label: "Protein per kg",
+                           value: String(format: "%.1f g", settings.proteinPerKg),
+                           inc: { settings.proteinPerKg = min(2.4, settings.proteinPerKg + 0.1) },
+                           dec: { settings.proteinPerKg = max(0.8, settings.proteinPerKg - 0.1) })
+                Text("1.6 g/kg is the lower bound shown to preserve lean mass during a caloric deficit when paired with resistance training (Hector & Phillips, Int J Sport Nutr Exerc Metab, 2018; Jäger et al., ISSN Position Stand, 2017). Not medical advice; lower for kidney disease, higher for trained athletes cutting.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary.opacity(0.8))
+                    .padding(.top, 12)
+                    .padding(.bottom, 4)
+            }
         }
         .padding(.horizontal, Theme.gutter)
     }

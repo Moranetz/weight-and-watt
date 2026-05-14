@@ -87,7 +87,9 @@ struct DashboardView: View {
                 onSaveWeight: { lb, date in saveWeightAt(lb, date: date, original: day) },
                 onSaveCalories: { kcal, date in saveCaloriesAt(kcal, date: date, original: day) },
                 onDeleteWeight: { date in deleteWeightAt(date, original: day) },
-                onDeleteCalories: { date in deleteCaloriesAt(date, original: day) }
+                onDeleteCalories: { date in deleteCaloriesAt(date, original: day) },
+                onSaveProtein: { g, date in saveProteinAt(g, date: date, original: day) },
+                onDeleteProtein: { date in deleteProteinAt(date, original: day) }
             )
             .environmentObject(settings)
         }
@@ -310,35 +312,62 @@ struct DashboardView: View {
     // MARK: - Today card
 
     private var todayCard: some View {
-        VStack(spacing: 0) {
-            todayRow(label: "Steps",
-                     value: today?.steps.map { "\($0.formatted())" } ?? "—",
-                     trailing: AnyView(stepsTrailing),
-                     action: nil)
-            cardDivider
-            todayRow(label: "Weigh-in",
-                     value: weightString(today?.weightLb),
-                     trailing: AnyView(weightTrailing),
-                     action: { Haptics.tap(); showingWeighIn = true })
-            cardDivider
-            todayRow(label: "Calories",
-                     value: caloriesString(today?.caloriesEaten),
-                     trailing: AnyView(caloriesTrailing),
-                     action: { Haptics.tap(); showingCalories = true })
-            if let active = today?.activeEnergyKcal {
-                cardDivider
-                todayRow(label: "Active",
-                         value: "\(energyDisplay(active)) \(settings.energyUnit.label)",
-                         trailing: AnyView(EmptyView()),
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
+                todayRow(label: "Steps",
+                         value: today?.steps.map { "\($0.formatted())" } ?? "—",
+                         trailing: AnyView(stepsTrailing),
                          action: nil)
+                cardDivider
+                todayRow(label: "Weigh-in",
+                         value: weightString(today?.weightLb),
+                         trailing: AnyView(weightTrailing),
+                         action: { Haptics.tap(); showingWeighIn = true })
+                cardDivider
+                todayRow(label: "Calories",
+                         value: caloriesString(today?.caloriesEaten),
+                         trailing: AnyView(caloriesTrailing),
+                         action: { Haptics.tap(); showingCalories = true })
+                if settings.showMacros {
+                    cardDivider
+                    todayRow(label: "Protein",
+                             value: today?.proteinG.map { "\(Int($0)) g" } ?? "—",
+                             trailing: AnyView(proteinTrailing),
+                             action: { Haptics.tap(); detailDay = today })
+                }
+                if let active = today?.activeEnergyKcal {
+                    cardDivider
+                    todayRow(label: "Active",
+                             value: "\(energyDisplay(active)) \(settings.energyUnit.label)",
+                             trailing: AnyView(EmptyView()),
+                             action: nil)
+                }
+            }
+            .background(
+                RoundedRectangle(cornerRadius: settings.cardShape.radius, style: .continuous)
+                    .fill(Color.primary.opacity(0.04))
+            )
+            if let note = proteinShortfallNote {
+                Text(note)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.orange.opacity(0.85))
+                    .padding(.horizontal, 4)
+                    .padding(.top, 8)
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: settings.cardShape.radius, style: .continuous)
-                .fill(Color.primary.opacity(0.04))
-        )
         .padding(.horizontal, Theme.gutter)
         .padding(.bottom, 36)
+    }
+
+    private var proteinShortfallNote: String? {
+        guard settings.showMacros,
+              let target = proteinTargetG, target > 0,
+              let actual = today?.proteinG else { return nil }
+        let short = target - Int(actual)
+        guard short >= 20 else { return nil }
+        let inDeficit = (today?.caloriesEaten ?? 0) <= calorieTarget
+        guard inDeficit else { return nil }
+        return "Under protein target by \(short) g while in deficit — risk of lean-mass loss."
     }
 
     private var cardDivider: some View {
@@ -381,6 +410,33 @@ struct DashboardView: View {
         let smoothed = trend.smoothedWeights.compactMap { $0 }
         guard smoothed.count >= 8 else { return 0 }
         return smoothed.last! - smoothed[smoothed.count - 8]
+    }
+
+    private var proteinTargetG: Int? {
+        guard let lb = today?.weightLb else { return nil }
+        let kg = lb * 0.453592
+        return Int((kg * settings.proteinPerKg).rounded())
+    }
+
+    private var proteinTrailing: some View {
+        let actual = today?.proteinG ?? 0
+        let target = proteinTargetG ?? 0
+        let met = actual >= Double(target) && target > 0
+        let short = target > 0 ? max(0, target - Int(actual)) : 0
+        return HStack(spacing: 10) {
+            Text(target > 0 ? "/ \(target) g" : "/ —")
+                .font(Theme.secondaryFont)
+                .foregroundStyle(.secondary)
+            if target > 0 && !met {
+                Text("−\(short)")
+                    .font(Theme.secondaryFont.weight(.medium))
+                    .foregroundStyle(.orange.opacity(0.85))
+            } else if met {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(Color.accentColor)
+            }
+        }
     }
 
     private var caloriesTrailing: some View {
@@ -654,6 +710,31 @@ struct DashboardView: View {
             }
         } else {
             Task { await health.deleteWeight(on: date) }
+        }
+    }
+
+    private func saveProteinAt(_ g: Double, date: Date, original: DailySnapshot) {
+        Haptics.confirm()
+        if settings.demoMode {
+            updateDemo(date: date) { snap in
+                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: snap.weightLb,
+                              caloriesEaten: snap.caloriesEaten, activeEnergyKcal: snap.activeEnergyKcal,
+                              proteinG: g, fatG: snap.fatG, carbG: snap.carbG)
+            }
+        } else {
+            Task { await health.saveProtein(g: g, date: date) }
+        }
+    }
+
+    private func deleteProteinAt(_ date: Date, original: DailySnapshot) {
+        if settings.demoMode {
+            updateDemo(date: date) { snap in
+                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: snap.weightLb,
+                              caloriesEaten: snap.caloriesEaten, activeEnergyKcal: snap.activeEnergyKcal,
+                              proteinG: nil, fatG: snap.fatG, carbG: snap.carbG)
+            }
+        } else {
+            Task { await health.deleteProtein(on: date) }
         }
     }
 

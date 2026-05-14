@@ -6,6 +6,27 @@ struct DailySnapshot: Identifiable, Hashable {
     let weightLb: Double?
     let caloriesEaten: Int?
     let activeEnergyKcal: Int?
+    let proteinG: Double?
+    let fatG: Double?
+    let carbG: Double?
+
+    init(date: Date,
+         steps: Int? = nil,
+         weightLb: Double? = nil,
+         caloriesEaten: Int? = nil,
+         activeEnergyKcal: Int? = nil,
+         proteinG: Double? = nil,
+         fatG: Double? = nil,
+         carbG: Double? = nil) {
+        self.date = date
+        self.steps = steps
+        self.weightLb = weightLb
+        self.caloriesEaten = caloriesEaten
+        self.activeEnergyKcal = activeEnergyKcal
+        self.proteinG = proteinG
+        self.fatG = fatG
+        self.carbG = carbG
+    }
 
     var id: Date { date }
 }
@@ -120,12 +141,20 @@ enum MockData {
             let calsVar = ((i * 7) % 11 - 5) * 60
             let activeBase = 320 + ((i * 13) % 9) * 30
             let stepsBase = 7_500 + ((i * 31) % 17) * 350
+            let kcal = max(1_400, calsBase + calsVar)
+            let proteinG = 110 + Double((i * 17) % 19) * 2.5
+            let fatRatio = 0.30
+            let fatG = (Double(kcal) * fatRatio) / 9.0
+            let carbG = (Double(kcal) - (proteinG * 4 + fatG * 9)) / 4.0
             snapshots.append(DailySnapshot(
                 date: day,
                 steps: stepsBase,
                 weightLb: weight,
-                caloriesEaten: max(1_400, calsBase + calsVar),
-                activeEnergyKcal: activeBase
+                caloriesEaten: kcal,
+                activeEnergyKcal: activeBase,
+                proteinG: proteinG,
+                fatG: max(0, fatG),
+                carbG: max(0, carbG)
             ))
         }
         return snapshots

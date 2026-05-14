@@ -2,7 +2,7 @@ import Foundation
 
 enum Exporter {
     static func csv(_ snapshots: [DailySnapshot]) -> URL {
-        var rows = ["date,steps,weight_lb,calories_eaten,active_energy_kcal"]
+        var rows = ["date,steps,weight_lb,calories_eaten,active_energy_kcal,protein_g,fat_g,carb_g"]
         let df = ISO8601DateFormatter()
         df.formatOptions = [.withFullDate]
         for s in snapshots {
@@ -11,7 +11,10 @@ enum Exporter {
             let w = s.weightLb.map { String(format: "%.2f", $0) } ?? ""
             let c = s.caloriesEaten.map(String.init) ?? ""
             let a = s.activeEnergyKcal.map(String.init) ?? ""
-            rows.append("\(dateStr),\(steps),\(w),\(c),\(a)")
+            let p = s.proteinG.map { String(format: "%.1f", $0) } ?? ""
+            let f = s.fatG.map { String(format: "%.1f", $0) } ?? ""
+            let cb = s.carbG.map { String(format: "%.1f", $0) } ?? ""
+            rows.append("\(dateStr),\(steps),\(w),\(c),\(a),\(p),\(f),\(cb)")
         }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("weight-and-watt.csv")
         try? rows.joined(separator: "\n").data(using: .utf8)?.write(to: url, options: .atomic)

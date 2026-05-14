@@ -10,12 +10,15 @@ struct DayDetailSheet: View {
     let onSaveCalories: (Int, Date) -> Void
     let onDeleteWeight: (Date) -> Void
     let onDeleteCalories: (Date) -> Void
+    var onSaveProtein: ((Double, Date) -> Void)? = nil
+    var onDeleteProtein: ((Date) -> Void)? = nil
 
     @State private var weightText: String = ""
     @State private var calorieText: String = ""
+    @State private var proteinText: String = ""
     @FocusState private var focused: Field?
 
-    enum Field { case weight, calories }
+    enum Field { case weight, calories, protein }
 
     var body: some View {
         NavigationStack {
@@ -35,6 +38,15 @@ struct DayDetailSheet: View {
                           focus: .calories,
                           original: originalCalorieText,
                           onDelete: day.caloriesEaten != nil ? { onDeleteCalories(day.date); dismiss() } : nil)
+                    if settings.showMacros {
+                        Hairline().padding(.leading, Theme.gutter)
+                        field(label: "Protein",
+                              unit: "g",
+                              text: $proteinText,
+                              focus: .protein,
+                              original: originalProteinText,
+                              onDelete: (day.proteinG != nil && onDeleteProtein != nil) ? { onDeleteProtein?(day.date); dismiss() } : nil)
+                    }
                     Hairline().padding(.leading, Theme.gutter)
                     readOnlyRow("Steps", value: day.steps.map { "\($0.formatted())" } ?? "—")
                     Hairline().padding(.leading, Theme.gutter)
@@ -57,6 +69,7 @@ struct DayDetailSheet: View {
         .onAppear {
             weightText = originalWeightText
             calorieText = originalCalorieText
+            proteinText = originalProteinText
         }
         .presentationDetents([.medium, .large])
     }
@@ -154,8 +167,15 @@ struct DayDetailSheet: View {
         }
     }
 
+    private var originalProteinText: String {
+        guard let g = day.proteinG else { return "" }
+        return "\(Int(g))"
+    }
+
     private var isDirty: Bool {
-        weightText != originalWeightText || calorieText != originalCalorieText
+        weightText != originalWeightText
+        || calorieText != originalCalorieText
+        || proteinText != originalProteinText
     }
 
     private func save() {
@@ -167,6 +187,9 @@ struct DayDetailSheet: View {
         if calorieText != originalCalorieText, let v = Int(calorieText) {
             let kcal: Int = settings.energyUnit == .kJ ? Int(Double(v) / 4.184) : v
             onSaveCalories(kcal, anchorTime(for: day.date))
+        }
+        if proteinText != originalProteinText, let v = Double(proteinText), let onSaveProtein {
+            onSaveProtein(v, anchorTime(for: day.date))
         }
         dismiss()
     }

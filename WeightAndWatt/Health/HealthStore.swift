@@ -19,12 +19,15 @@ final class HealthStore: ObservableObject {
     private let weightType  = HKQuantityType(.bodyMass)
     private let dietaryType = HKQuantityType(.dietaryEnergyConsumed)
     private let activeType  = HKQuantityType(.activeEnergyBurned)
+    private let proteinType = HKQuantityType(.dietaryProtein)
+    private let fatType     = HKQuantityType(.dietaryFatTotal)
+    private let carbType    = HKQuantityType(.dietaryCarbohydrates)
 
     private var readTypes: Set<HKObjectType> {
-        [stepType, weightType, dietaryType, activeType]
+        [stepType, weightType, dietaryType, activeType, proteinType, fatType, carbType]
     }
     private var writeTypes: Set<HKSampleType> {
-        [weightType, dietaryType]
+        [weightType, dietaryType, proteinType, fatType, carbType]
     }
 
     init() {
@@ -120,8 +123,11 @@ final class HealthStore: ObservableObject {
         async let cals    = dailySum(quantity: dietaryType, unit: .kilocalorie(), start: queryStart, end: queryEnd, cutoffHour: cutoffHour)
         async let active  = dailySum(quantity: activeType,  unit: .kilocalorie(), start: queryStart, end: queryEnd, cutoffHour: cutoffHour)
         async let weight  = dailyEarliest(quantity: weightType, unit: .pound(),   start: queryStart, end: queryEnd, cutoffHour: cutoffHour)
+        async let protein = dailySum(quantity: proteinType, unit: .gram(),        start: queryStart, end: queryEnd, cutoffHour: cutoffHour)
+        async let fat     = dailySum(quantity: fatType,     unit: .gram(),        start: queryStart, end: queryEnd, cutoffHour: cutoffHour)
+        async let carb    = dailySum(quantity: carbType,    unit: .gram(),        start: queryStart, end: queryEnd, cutoffHour: cutoffHour)
 
-        let (s, c, a, w) = await (steps, cals, active, weight)
+        let (s, c, a, w, p, f, cb) = await (steps, cals, active, weight, protein, fat, carb)
 
         var built: [DailySnapshot] = []
         for i in 0..<days {
@@ -131,10 +137,28 @@ final class HealthStore: ObservableObject {
                 steps: s[day].map { Int($0) },
                 weightLb: w[day],
                 caloriesEaten: c[day].map { Int($0) },
-                activeEnergyKcal: a[day].map { Int($0) }
+                activeEnergyKcal: a[day].map { Int($0) },
+                proteinG: p[day],
+                fatG: f[day],
+                carbG: cb[day]
             ))
         }
         snapshots = built
+    }
+
+    func saveProtein(g: Double, date: Date = Date()) async {
+        let qty = HKQuantity(unit: .gram(), doubleValue: g)
+        let sample = HKQuantitySample(type: proteinType, quantity: qty, start: date, end: date)
+        do {
+            try await store.save(sample)
+            await refresh()
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    func deleteProtein(on day: Date) async {
+        await deleteSamples(of: proteinType, on: day)
     }
 
     func saveWeight(lb: Double, date: Date = Date()) async {

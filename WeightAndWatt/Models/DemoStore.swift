@@ -29,13 +29,18 @@ final class DemoStore {
         let weightLb: Double?
         let caloriesEaten: Int?
         let activeEnergyKcal: Int?
+        let proteinG: Double?
+        let fatG: Double?
+        let carbG: Double?
         init(from s: DailySnapshot) {
             self.date = s.date; self.steps = s.steps; self.weightLb = s.weightLb
             self.caloriesEaten = s.caloriesEaten; self.activeEnergyKcal = s.activeEnergyKcal
+            self.proteinG = s.proteinG; self.fatG = s.fatG; self.carbG = s.carbG
         }
         func toSnapshot() -> DailySnapshot {
             DailySnapshot(date: date, steps: steps, weightLb: weightLb,
-                          caloriesEaten: caloriesEaten, activeEnergyKcal: activeEnergyKcal)
+                          caloriesEaten: caloriesEaten, activeEnergyKcal: activeEnergyKcal,
+                          proteinG: proteinG, fatG: fatG, carbG: carbG)
         }
     }
 }
