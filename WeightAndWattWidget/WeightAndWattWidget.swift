@@ -1,7 +1,7 @@
 import WidgetKit
 import SwiftUI
 
-struct SetpointEntry: TimelineEntry {
+struct WeightAndWattEntry: TimelineEntry {
     let date: Date
     let calGap: Int
     let target: Int
@@ -12,32 +12,32 @@ struct SetpointEntry: TimelineEntry {
     let weightSeries: [Double]
 }
 
-struct SetpointProvider: TimelineProvider {
-    func placeholder(in context: Context) -> SetpointEntry {
+struct WeightAndWattProvider: TimelineProvider {
+    func placeholder(in context: Context) -> WeightAndWattEntry {
         sample()
     }
-    func getSnapshot(in context: Context, completion: @escaping (SetpointEntry) -> Void) {
+    func getSnapshot(in context: Context, completion: @escaping (WeightAndWattEntry) -> Void) {
         completion(loadFromGroup() ?? sample())
     }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<SetpointEntry>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping (Timeline<WeightAndWattEntry>) -> Void) {
         let entry = loadFromGroup() ?? sample()
         let next = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date()
         completion(Timeline(entries: [entry], policy: .after(next)))
     }
 
-    private func sample() -> SetpointEntry {
-        SetpointEntry(date: Date(), calGap: -68, target: 1578, inDeficit: true,
+    private func sample() -> WeightAndWattEntry {
+        WeightAndWattEntry(date: Date(), calGap: -68, target: 1578, inDeficit: true,
                       stepsMet: true, tdee: 1818, weightDelta: -0.2,
                       weightSeries: [181.0, 180.9, 180.8, 180.6, 180.5, 180.4, 180.3, 180.2, 180.1, 180.0])
     }
 
-    private func loadFromGroup() -> SetpointEntry? {
+    private func loadFromGroup() -> WeightAndWattEntry? {
         let url = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: "group.com.melmarion.setpoint")?
+            .containerURL(forSecurityApplicationGroupIdentifier: "group.com.melmarion.weightandwatt")?
             .appendingPathComponent("widget.json")
         guard let url, let data = try? Data(contentsOf: url),
               let decoded = try? JSONDecoder().decode(WidgetPayload.self, from: data) else { return nil }
-        return SetpointEntry(date: decoded.date, calGap: decoded.calGap, target: decoded.target,
+        return WeightAndWattEntry(date: decoded.date, calGap: decoded.calGap, target: decoded.target,
                              inDeficit: decoded.inDeficit, stepsMet: decoded.stepsMet,
                              tdee: decoded.tdee, weightDelta: decoded.weightDelta,
                              weightSeries: decoded.weightSeries)
@@ -55,8 +55,8 @@ struct WidgetPayload: Codable {
     let weightSeries: [Double]
 }
 
-struct SetpointWidgetEntryView: View {
-    var entry: SetpointEntry
+struct WeightAndWattWidgetEntryView: View {
+    var entry: WeightAndWattEntry
     @Environment(\.widgetFamily) var family
 
     var body: some View {
@@ -140,13 +140,13 @@ struct MiniSparkline: View {
 }
 
 @main
-struct SetpointWidget: Widget {
-    let kind = "SetpointWidget"
+struct WeightAndWattWidget: Widget {
+    let kind = "WeightAndWattWidget"
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: SetpointProvider()) { entry in
-            SetpointWidgetEntryView(entry: entry)
+        StaticConfiguration(kind: kind, provider: WeightAndWattProvider()) { entry in
+            WeightAndWattWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Setpoint")
+        .configurationDisplayName("Weight & Watt")
         .description("Today's cal gap and weight trend.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }

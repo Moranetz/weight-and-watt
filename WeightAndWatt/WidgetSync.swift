@@ -29,7 +29,7 @@ enum WidgetSync {
                               inDeficit: calGap <= 0, stepsMet: stepsMet, tdee: tdee,
                               weightDelta: weightDelta, weightSeries: series)
         guard let url = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: "group.com.melmarion.setpoint")?
+            .containerURL(forSecurityApplicationGroupIdentifier: "group.com.melmarion.weightandwatt")?
             .appendingPathComponent("widget.json") else { return }
         if let data = try? JSONEncoder().encode(payload) {
             try? data.write(to: url, options: .atomic)

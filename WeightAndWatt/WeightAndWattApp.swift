@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct SetpointApp: App {
+struct WeightAndWattApp: App {
     @StateObject private var settings = AppSettings()
     @StateObject private var health = HealthStore()
 

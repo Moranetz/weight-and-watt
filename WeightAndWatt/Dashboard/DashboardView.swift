@@ -100,7 +100,7 @@ struct DashboardView: View {
         VStack(spacing: 18) {
             Text("Connect Apple Health")
                 .font(.system(.title2, design: .serif).weight(.light))
-            Text("Setpoint reads your steps, weight, and dietary energy from Health to compute your real maintenance number.")
+            Text("Weight & Watt reads your steps, weight, and dietary energy from Health to compute your real maintenance number.")
                 .font(Theme.secondaryFont)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

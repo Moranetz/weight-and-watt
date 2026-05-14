@@ -1,4 +1,4 @@
-name: Setpoint
+name: WeightAndWatt
 options:
   bundleIdPrefix: com.melmarion
   deploymentTarget:
@@ -15,55 +15,55 @@ settings:
     ENABLE_PREVIEWS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
 targets:
-  Setpoint:
+  WeightAndWatt:
     type: application
     platform: iOS
     sources:
-      - path: Setpoint
+      - path: WeightAndWatt
         excludes:
-          - "Setpoint.entitlements"
+          - "WeightAndWatt.entitlements"
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.setpoint
-        INFOPLIST_FILE: Setpoint/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.weightandwatt
+        INFOPLIST_FILE: WeightAndWatt/Info.plist
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: Setpoint/Setpoint.entitlements
+        CODE_SIGN_ENTITLEMENTS: WeightAndWatt/WeightAndWatt.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         SUPPORTS_MACCATALYST: NO
         SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
     dependencies:
       - sdk: HealthKit.framework
-      - target: SetpointWidget
+      - target: WeightAndWattWidget
 
-  SetpointWidget:
+  WeightAndWattWidget:
     type: app-extension
     platform: iOS
     sources:
-      - path: SetpointWidget
+      - path: WeightAndWattWidget
         excludes:
-          - "SetpointWidget.entitlements"
+          - "WeightAndWattWidget.entitlements"
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.setpoint.widget
-        INFOPLIST_FILE: SetpointWidget/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.weightandwatt.widget
+        INFOPLIST_FILE: WeightAndWattWidget/Info.plist
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: SetpointWidget/SetpointWidget.entitlements
+        CODE_SIGN_ENTITLEMENTS: WeightAndWattWidget/WeightAndWattWidget.entitlements
         SKIP_INSTALL: YES
     dependencies:
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
 
-  SetpointTests:
+  WeightAndWattTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: SetpointTests
+      - path: WeightAndWattTests
     dependencies:
-      - target: Setpoint
+      - target: WeightAndWatt
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.setpoint.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.weightandwatt.tests
         GENERATE_INFOPLIST_FILE: YES
         BUNDLE_LOADER: $(TEST_HOST)
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Setpoint.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Setpoint
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/WeightAndWatt.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WeightAndWatt

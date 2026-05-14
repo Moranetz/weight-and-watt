@@ -1,5 +1,5 @@
 import XCTest
-@testable import Setpoint
+@testable import WeightAndWatt
 
 final class TrendTests: XCTestCase {
     private func snap(_ daysAgo: Int, weight: Double?, kcal: Int?) -> DailySnapshot {

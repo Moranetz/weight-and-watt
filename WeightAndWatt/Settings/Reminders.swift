@@ -2,7 +2,7 @@ import Foundation
 import UserNotifications
 
 enum Reminders {
-    static let id = "setpoint.weighIn.daily"
+    static let id = "weightAndWatt.weighIn.daily"
 
     static func apply(enabled: Bool, hour: Int) async {
         let center = UNUserNotificationCenter.current()

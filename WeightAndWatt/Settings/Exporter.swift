@@ -13,7 +13,7 @@ enum Exporter {
             let a = s.activeEnergyKcal.map(String.init) ?? ""
             rows.append("\(dateStr),\(steps),\(w),\(c),\(a)")
         }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("setpoint.csv")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("weight-and-watt.csv")
         try? rows.joined(separator: "\n").data(using: .utf8)?.write(to: url, options: .atomic)
         return url
     }

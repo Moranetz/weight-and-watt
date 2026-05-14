@@ -31,7 +31,7 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(spacing: 16) {
-            Text("Setpoint")
+            Text("Weight & Watt")
                 .font(.system(size: 56, weight: .light, design: .serif))
             Text("A maintenance number that updates itself.")
                 .font(.system(size: 17))
@@ -106,7 +106,7 @@ struct OnboardingView: View {
                 .foregroundStyle(Color.pink)
             Text("Connect Apple Health")
                 .font(.system(size: 28, weight: .light, design: .serif))
-            Text("Setpoint reads steps, weight, and dietary energy. It writes weigh-ins and meals you log here back to Health.")
+            Text("Weight & Watt reads steps, weight, and dietary energy. It writes weigh-ins and meals you log here back to Health.")
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

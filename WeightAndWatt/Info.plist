@@ -13,7 +13,7 @@
     <key>CFBundleName</key>
     <string>$(PRODUCT_NAME)</string>
     <key>CFBundleDisplayName</key>
-    <string>Setpoint</string>
+    <string>Weight &amp; Watt</string>
     <key>CFBundlePackageType</key>
     <string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
     <key>CFBundleShortVersionString</key>
@@ -44,8 +44,8 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>NSHealthShareUsageDescription</key>
-    <string>Setpoint reads your steps, weight, active energy, and dietary energy to compute your real maintenance calorie target. Nothing leaves your device.</string>
+    <string>Weight &amp; Watt reads your steps, weight, active energy, and dietary energy to compute your real maintenance calorie target. Nothing leaves your device.</string>
     <key>NSHealthUpdateUsageDescription</key>
-    <string>Setpoint can write a daily weigh-in back to Apple Health when you log one in the app.</string>
+    <string>Weight &amp; Watt can write a daily weigh-in back to Apple Health when you log one in the app.</string>
 </dict>
 </plist>

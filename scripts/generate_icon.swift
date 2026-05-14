@@ -2,7 +2,7 @@ import AppKit
 import CoreText
 
 let size = 1024
-let url = URL(fileURLWithPath: "/Users/marion/Documents/setpoint/Setpoint/Assets.xcassets/AppIcon.appiconset/icon-1024.png")
+let url = URL(fileURLWithPath: "/Users/marion/Documents/weight-and-watt/WeightAndWatt/Assets.xcassets/AppIcon.appiconset/icon-1024.png")
 
 let bitmap = NSBitmapImageRep(
     bitmapDataPlanes: nil,
@@ -40,7 +40,7 @@ let rect = CGRect(
 )
 str.draw(in: rect)
 
-// faint underline mark — invokes a setpoint hairline
+// faint underline mark — invokes a setpoint reference line
 ctx.setStrokeColor(NSColor(calibratedRed: 0.42, green: 0.55, blue: 0.45, alpha: 0.7).cgColor)
 ctx.setLineWidth(3)
 ctx.move(to: CGPoint(x: 380, y: 240))
