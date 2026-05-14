@@ -1,0 +1,160 @@
+import Foundation
+import HealthKit
+import SwiftUI
+
+@MainActor
+final class HealthStore: ObservableObject {
+    enum AuthState: Equatable {
+        case unknown, requesting, authorized, denied, unavailable
+    }
+
+    @Published var auth: AuthState = .unknown
+    @Published var snapshots: [DailySnapshot] = []
+    @Published var isLoading = false
+    @Published var lastError: String?
+
+    private let store = HKHealthStore()
+
+    private let stepType    = HKQuantityType(.stepCount)
+    private let weightType  = HKQuantityType(.bodyMass)
+    private let dietaryType = HKQuantityType(.dietaryEnergyConsumed)
+    private let activeType  = HKQuantityType(.activeEnergyBurned)
+
+    private var readTypes: Set<HKObjectType> {
+        [stepType, weightType, dietaryType, activeType]
+    }
+    private var writeTypes: Set<HKSampleType> {
+        [weightType, dietaryType]
+    }
+
+    init() {
+        if !HKHealthStore.isHealthDataAvailable() {
+            auth = .unavailable
+        }
+    }
+
+    func requestAuthorization() async {
+        guard HKHealthStore.isHealthDataAvailable() else {
+            auth = .unavailable
+            return
+        }
+        auth = .requesting
+        do {
+            try await store.requestAuthorization(toShare: writeTypes, read: readTypes)
+            auth = .authorized
+            await refresh()
+        } catch {
+            auth = .denied
+            lastError = error.localizedDescription
+        }
+    }
+
+    func refresh(days: Int = 30) async {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        isLoading = true
+        defer { isLoading = false }
+
+        let cal = Calendar.current
+        let endDay = cal.startOfDay(for: Date())
+        guard let start = cal.date(byAdding: .day, value: -(days - 1), to: endDay) else { return }
+        let end = cal.date(byAdding: .day, value: 1, to: endDay) ?? Date()
+
+        async let steps   = dailySum(quantity: stepType,    unit: .count(),                start: start, end: end)
+        async let cals    = dailySum(quantity: dietaryType, unit: .kilocalorie(),          start: start, end: end)
+        async let active  = dailySum(quantity: activeType,  unit: .kilocalorie(),          start: start, end: end)
+        async let weight  = dailyLatest(quantity: weightType, unit: .pound(),              start: start, end: end)
+
+        let (s, c, a, w) = await (steps, cals, active, weight)
+
+        var built: [DailySnapshot] = []
+        for i in 0..<days {
+            let day = cal.date(byAdding: .day, value: i, to: start)!
+            built.append(DailySnapshot(
+                date: day,
+                steps: s[day].map { Int($0) },
+                weightLb: w[day],
+                caloriesEaten: c[day].map { Int($0) },
+                activeEnergyKcal: a[day].map { Int($0) }
+            ))
+        }
+        snapshots = built
+    }
+
+    func saveWeight(lb: Double, date: Date = Date()) async {
+        let qty = HKQuantity(unit: .pound(), doubleValue: lb)
+        let sample = HKQuantitySample(type: weightType, quantity: qty, start: date, end: date)
+        do {
+            try await store.save(sample)
+            await refresh()
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    func saveCalories(kcal: Int, date: Date = Date()) async {
+        let qty = HKQuantity(unit: .kilocalorie(), doubleValue: Double(kcal))
+        let sample = HKQuantitySample(type: dietaryType, quantity: qty, start: date, end: date)
+        do {
+            try await store.save(sample)
+            await refresh()
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    private func dailySum(quantity: HKQuantityType, unit: HKUnit, start: Date, end: Date) async -> [Date: Double] {
+        await withCheckedContinuation { cont in
+            let cal = Calendar.current
+            let interval = DateComponents(day: 1)
+            let anchor = cal.startOfDay(for: start)
+            let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+            let query = HKStatisticsCollectionQuery(
+                quantityType: quantity,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum,
+                anchorDate: anchor,
+                intervalComponents: interval
+            )
+            query.initialResultsHandler = { _, results, _ in
+                var dict: [Date: Double] = [:]
+                results?.enumerateStatistics(from: start, to: end) { stats, _ in
+                    if let q = stats.sumQuantity() {
+                        dict[cal.startOfDay(for: stats.startDate)] = q.doubleValue(for: unit)
+                    }
+                }
+                cont.resume(returning: dict)
+            }
+            store.execute(query)
+        }
+    }
+
+    private func dailyLatest(quantity: HKQuantityType, unit: HKUnit, start: Date, end: Date) async -> [Date: Double] {
+        await withCheckedContinuation { cont in
+            let cal = Calendar.current
+            let interval = DateComponents(day: 1)
+            let anchor = cal.startOfDay(for: start)
+            let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+            let query = HKStatisticsCollectionQuery(
+                quantityType: quantity,
+                quantitySamplePredicate: predicate,
+                options: .discreteAverage,
+                anchorDate: anchor,
+                intervalComponents: interval
+            )
+            query.initialResultsHandler = { _, results, _ in
+                var dict: [Date: Double] = [:]
+                results?.enumerateStatistics(from: start, to: end) { stats, _ in
+                    if let q = stats.averageQuantity() {
+                        dict[cal.startOfDay(for: stats.startDate)] = q.doubleValue(for: unit)
+                    }
+                }
+                cont.resume(returning: dict)
+            }
+            store.execute(query)
+        }
+    }
+
+    var hasAnyData: Bool {
+        snapshots.contains { $0.steps != nil || $0.weightLb != nil || $0.caloriesEaten != nil }
+    }
+}

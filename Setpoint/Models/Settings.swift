@@ -1,0 +1,64 @@
+import SwiftUI
+
+enum WeightUnit: String, CaseIterable, Identifiable, Codable {
+    case lb, kg
+    var id: String { rawValue }
+    var label: String { rawValue }
+}
+
+enum EnergyUnit: String, CaseIterable, Identifiable, Codable {
+    case kcal, kJ
+    var id: String { rawValue }
+    var label: String { rawValue }
+}
+
+enum TrendStyle: String, CaseIterable, Identifiable, Codable {
+    case sparkline, bars, raw
+    var id: String { rawValue }
+    var label: String { rawValue.capitalized }
+}
+
+enum AccentChoice: String, CaseIterable, Identifiable, Codable {
+    case ink, sage, slate, ember, plum
+    var id: String { rawValue }
+    var label: String { rawValue.capitalized }
+
+    var color: Color {
+        switch self {
+        case .ink:   return Color(red: 0.10, green: 0.10, blue: 0.12)
+        case .sage:  return Color(red: 0.42, green: 0.55, blue: 0.45)
+        case .slate: return Color(red: 0.36, green: 0.45, blue: 0.55)
+        case .ember: return Color(red: 0.78, green: 0.42, blue: 0.30)
+        case .plum:  return Color(red: 0.45, green: 0.32, blue: 0.50)
+        }
+    }
+}
+
+@MainActor
+final class AppSettings: ObservableObject {
+    @AppStorage("weightUnit") private var weightUnitRaw: String = WeightUnit.lb.rawValue
+    @AppStorage("energyUnit") private var energyUnitRaw: String = EnergyUnit.kcal.rawValue
+    @AppStorage("trendStyle") private var trendStyleRaw: String = TrendStyle.sparkline.rawValue
+    @AppStorage("accent")     private var accentRaw: String = AccentChoice.sage.rawValue
+    @AppStorage("smoothingDays") var smoothingDays: Int = 7
+    @AppStorage("stepGoal") var stepGoal: Int = 8000
+    @AppStorage("demoMode") var demoMode: Bool = true
+    @AppStorage("dailyDeficitTarget") var dailyDeficitTarget: Int = 240
+
+    var weightUnit: WeightUnit {
+        get { WeightUnit(rawValue: weightUnitRaw) ?? .lb }
+        set { weightUnitRaw = newValue.rawValue; objectWillChange.send() }
+    }
+    var energyUnit: EnergyUnit {
+        get { EnergyUnit(rawValue: energyUnitRaw) ?? .kcal }
+        set { energyUnitRaw = newValue.rawValue; objectWillChange.send() }
+    }
+    var trendStyle: TrendStyle {
+        get { TrendStyle(rawValue: trendStyleRaw) ?? .sparkline }
+        set { trendStyleRaw = newValue.rawValue; objectWillChange.send() }
+    }
+    var accent: AccentChoice {
+        get { AccentChoice(rawValue: accentRaw) ?? .sage }
+        set { accentRaw = newValue.rawValue; objectWillChange.send() }
+    }
+}
