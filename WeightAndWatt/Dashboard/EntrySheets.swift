@@ -6,25 +6,38 @@ struct WeighInSheet: View {
     let onSubmit: (Double) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Weigh-in")
-                .sectionLabel()
-            TextField("178.4", text: $text)
-                .keyboardType(.decimalPad)
-                .font(.system(size: 44, weight: .regular, design: .default).monospacedDigit())
-            Hairline()
-            HStack {
-                Button("Cancel") { dismiss() }
-                Spacer()
-                Button("Save") {
-                    if let v = Double(text) { Haptics.confirm(); onSubmit(v) }
-                    dismiss()
+        ZStack {
+            SunWash()
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Weigh-in")
+                    .sectionLabel()
+                ZStack {
+                    ScalePlatform()
+                    TextField("178.4", text: $text)
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.center)
+                        .font(.system(size: 38, weight: .regular, design: .serif).monospacedDigit())
+                        .foregroundStyle(Palette.ink)
                 }
-                .font(.system(size: 17, weight: .semibold))
-                .disabled(Double(text) == nil)
+                .frame(height: 76)
+                .padding(.vertical, 4)
+                Hairline()
+                HStack {
+                    Button("Cancel") { dismiss() }
+                        .foregroundStyle(Palette.inkSecondary)
+                    Spacer()
+                    Button("Save") {
+                        if let v = Double(text) { Haptics.confirm(); onSubmit(v) }
+                        dismiss()
+                    }
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Double(text) == nil ? Palette.inkSecondary.opacity(0.5) : Palette.green)
+                    .disabled(Double(text) == nil)
+                }
             }
+            .foregroundStyle(Palette.ink)
+            .padding(20)
         }
-        .padding(20)
     }
 }
 
@@ -43,26 +56,37 @@ struct CaloriesSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Calories eaten today")
-                .sectionLabel()
-            TextField("1940", text: $text)
-                .keyboardType(.numberPad)
-                .font(.system(size: 44, weight: .regular, design: .default).monospacedDigit())
-            quickAddRow
-            Hairline()
-            HStack {
-                Button("Cancel") { dismiss() }
-                Spacer()
-                Button("Save") {
-                    if let v = Int(text) { Haptics.confirm(); onSubmit(v) }
-                    dismiss()
+        ZStack(alignment: .top) {
+            SunWash()
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Calories eaten today")
+                    .sectionLabel()
+                TextField("1940", text: $text)
+                    .keyboardType(.numberPad)
+                    .font(.system(size: 44, weight: .regular, design: .serif).monospacedDigit())
+                    .foregroundStyle(Palette.brassInk)
+                quickAddRow
+                Hairline()
+                HStack {
+                    Button("Cancel") { dismiss() }
+                        .foregroundStyle(Palette.inkSecondary)
+                    Spacer()
+                    Button("Save") {
+                        if let v = Int(text) { Haptics.confirm(); onSubmit(v) }
+                        dismiss()
+                    }
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Int(text) == nil ? Palette.inkSecondary.opacity(0.5) : Palette.green)
+                    .disabled(Int(text) == nil)
                 }
-                .font(.system(size: 17, weight: .semibold))
-                .disabled(Int(text) == nil)
             }
+            .foregroundStyle(Palette.ink)
+            .padding(20)
+            .padding(.top, 14)
+            .background(LedgerBackground(ruleCount: 1))
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
         }
-        .padding(20)
     }
 
     private var quickAddRow: some View {
@@ -90,8 +114,8 @@ struct CaloriesSheet: View {
             Text(label)
                 .font(.system(size: 13, weight: .medium).monospacedDigit())
                 .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(Capsule().fill(Color.primary.opacity(0.06)))
-                .foregroundStyle(.primary)
+                .background(Capsule().fill(Palette.greenField))
+                .foregroundStyle(Palette.green)
         }
         .buttonStyle(.plain)
     }

@@ -15,17 +15,22 @@ struct HistoryView: View {
         snapshots.contains { $0.weightLb != nil || $0.caloriesEaten != nil || $0.steps != nil }
     }
 
+    // A system NavigationStack + toolbar here rendered its own translucent nav-bar
+    // material over the warm ground, blending into a muddy grey band the paper world
+    // never has elsewhere. Every other sheet in the app (Settings, the entry sheets)
+    // draws its own header instead of asking UIKit for one; History now matches them.
     var body: some View {
-        NavigationStack {
-            SwiftUI.Group {
-                if hasAnyRealData {
-                    ScrollView {
+        SwiftUI.Group {
+            if hasAnyRealData {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        header
                         LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
                             ForEach(grouped, id: \.weekStart) { group in
                                 Section {
                                     ForEach(group.days) { day in
                                         row(day)
-                                            .background(Color(.systemBackground))
+                                            .background(Palette.paper)
                                         if day.id != group.days.last?.id {
                                             Hairline().padding(.leading, Theme.gutter)
                                         }
@@ -41,25 +46,41 @@ struct HistoryView: View {
                                     .padding(.horizontal, Theme.gutter)
                                     .padding(.top, 24)
                                     .padding(.bottom, 8)
-                                    .background(Color(.systemBackground))
+                                    .background(Palette.paper)
                                 }
                             }
                         }
-                        Spacer(minLength: 40)
                     }
-                } else {
+                    Spacer(minLength: 40)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    header
                     noHistoryYet
+                    Spacer(minLength: 0)
                 }
-            }
-            .background(Color(.systemBackground))
-            .navigationTitle("History")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
+        .background(SunWash())
+        .foregroundStyle(Palette.ink)
+    }
+
+    private var header: some View {
+        HStack {
+            Text("History")
+                .font(Theme.titleFont)
+            Spacer()
+            Button("Done") {
+                Haptics.tap()
+                dismiss()
+            }
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(Palette.green)
+        }
+        .padding(.horizontal, Theme.gutter)
+        .padding(.top, 12)
+        .padding(.bottom, 20)
     }
 
     private var noHistoryYet: some View {
@@ -68,7 +89,7 @@ struct HistoryView: View {
                 .font(.system(.title2, design: .serif).weight(.light))
             Text("Weigh-ins and calories you log will show up here, one row per day.")
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
         }
@@ -110,7 +131,7 @@ struct HistoryView: View {
                         .font(Theme.labelFont)
                     Text(relativeLabel(for: day.date))
                         .font(.system(size: 11).monospacedDigit())
-                        .foregroundStyle(.secondary.opacity(0.7))
+                        .foregroundStyle(Palette.inkSecondary.opacity(0.7))
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
@@ -118,7 +139,7 @@ struct HistoryView: View {
                         .font(Theme.valueFont)
                     Text(day.caloriesEaten.map { "\($0.formatted())" } ?? "—")
                         .font(.system(size: 13).monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.inkSecondary)
                 }
                 .frame(width: 80, alignment: .trailing)
                 gapBadge(gap, hasCalories: day.caloriesEaten != nil)
@@ -136,12 +157,12 @@ struct HistoryView: View {
         if !hasCalories {
             Text("—")
                 .font(.system(size: 13).monospacedDigit())
-                .foregroundStyle(.secondary.opacity(0.4))
+                .foregroundStyle(Palette.inkSecondary.opacity(0.4))
         } else {
             let signed = gap >= 0 ? "+\(gap)" : "−\(abs(gap))"
             Text(signed)
                 .font(.system(size: 13, weight: .medium).monospacedDigit())
-                .foregroundStyle(gap <= 0 ? Color.accentColor : .secondary)
+                .foregroundStyle(gap <= 0 ? Color.accentColor : Palette.inkSecondary)
         }
     }
 

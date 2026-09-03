@@ -54,14 +54,20 @@ struct DayDetailSheet: View {
                     sourceFooter
                 }
             }
-            .background(Color(.systemBackground))
+            .background(SunWash())
+            .foregroundStyle(Palette.ink)
+            .toolbarBackground(Palette.paper, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.light, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel") { dismiss() }
+                        .foregroundStyle(Palette.inkSecondary)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Save") { save() }
                         .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(isDirty ? Palette.green : Palette.inkSecondary.opacity(0.5))
                         .disabled(!isDirty)
                 }
             }
@@ -80,7 +86,7 @@ struct DayDetailSheet: View {
                 .font(.system(size: 24, weight: .light, design: .serif))
             Text(isToday ? "Today" : relativeLabel)
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Theme.gutter)
@@ -102,7 +108,7 @@ struct DayDetailSheet: View {
         HStack {
             Text(label)
                 .font(Theme.labelFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
             Spacer()
             TextField(placeholder(forUnit: unit), text: text)
                 .keyboardType(focus == .weight ? .decimalPad : .numberPad)
@@ -112,12 +118,12 @@ struct DayDetailSheet: View {
                 .frame(width: 110)
             Text(unit)
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
                 .frame(width: 28, alignment: .leading)
             if let onDelete {
                 Button(action: { Haptics.warn(); onDelete() }) {
                     Image(systemName: "trash")
-                        .foregroundStyle(.red.opacity(0.7))
+                        .foregroundStyle(Palette.rust.opacity(0.7))
                         .frame(width: 32, height: 32)
                 }
                 .buttonStyle(.plain)
@@ -144,11 +150,11 @@ struct DayDetailSheet: View {
         HStack {
             Text(label)
                 .font(Theme.labelFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
             Spacer()
             Text(value)
                 .font(Theme.valueFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
         }
         .padding(.horizontal, Theme.gutter)
         .frame(height: 56)
@@ -157,7 +163,7 @@ struct DayDetailSheet: View {
     private var sourceFooter: some View {
         Text(settings.demoMode ? "Demo data. Edits are local." : "Edits sync to Apple Health at this date.")
             .font(.system(size: 12))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.inkSecondary)
             .padding(.horizontal, Theme.gutter)
             .padding(.top, 24)
     }
