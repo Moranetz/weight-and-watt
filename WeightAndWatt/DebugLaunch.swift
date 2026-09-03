@@ -15,6 +15,9 @@ import Foundation
 ///                         a previous launch, since these flags persist to disk)
 ///   -wwShowSheet <name>   auto-present one sheet on the dashboard:
 ///                         settings | history | weighin | calories | daydetail
+///   -wwScrollTo <id>      scroll the dashboard to a named anchor before the
+///                         first screenshot (currently: maintenanceHero) — the
+///                         brass dial sits below the fold on most devices.
 enum DebugLaunch {
     private static let args = ProcessInfo.processInfo.arguments
 
@@ -27,6 +30,7 @@ enum DebugLaunch {
 
     static var isHealthEmptyOverride: Bool { flag("-wwHealthEmpty") }
     static var sheetToShow: String? { value(for: "-wwShowSheet") }
+    static var scrollTarget: String? { value(for: "-wwScrollTo") }
 
     /// Applied once, in WeightAndWattApp.init(), before the first view renders.
     static func applyOnboardingAndHealthOverrides() {

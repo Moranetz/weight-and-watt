@@ -45,21 +45,36 @@ struct DashboardView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ScrollView {
-                VStack(spacing: 0) {
-                    header
-                    if showEmptyState {
-                        emptyState
-                    } else {
-                        timeframePicker
-                        calGapHero
-                        todayCard
-                        weightTrend
-                        maintenanceHero
-                        projectedRow
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        header
+                        if showEmptyState {
+                            emptyState
+                        } else {
+                            timeframePicker
+                            calGapHero
+                            todayCard
+                            weightTrend
+                            maintenanceHero
+                                .id("maintenanceHero")
+                            projectedRow
+                        }
+                        Spacer(minLength: 60)
                     }
-                    Spacer(minLength: 60)
                 }
+                #if DEBUG
+                .task {
+                    // scrollTo with the RAW Optional<String> (rather than the unwrapped
+                    // String) never matched the "maintenanceHero" id — SwiftUI took that
+                    // as "scroll to a view that doesn't exist" and blanked the ScrollView
+                    // instead of no-op'ing.
+                    if let target = DebugLaunch.scrollTarget {
+                        try? await Task.sleep(for: .milliseconds(400))
+                        proxy.scrollTo(target, anchor: .top)
+                    }
+                }
+                #endif
             }
             if let err = health.lastError, !showEmptyState {
                 ErrorBanner(message: "Health: \(err)",
@@ -69,7 +84,8 @@ struct DashboardView: View {
                 UndoBanner(action: undo, onDismiss: { undoAction = nil })
             }
         }
-        .background(Color(.systemBackground))
+        .background(SunWash())
+        .foregroundStyle(Palette.ink)
         .sheet(isPresented: $showingSettings) {
             SettingsView()
                 .environmentObject(settings)
@@ -180,7 +196,7 @@ struct DashboardView: View {
                 .font(.system(.title2, design: .serif).weight(.light))
             Text(emptyStateBody)
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
             Button {
@@ -194,8 +210,8 @@ struct DashboardView: View {
                 Text(authButtonLabel)
                     .font(.system(size: 15, weight: .medium))
                     .padding(.horizontal, 24).padding(.vertical, 12)
-                    .background(Color.accentColor.opacity(0.15), in: Capsule())
-                    .foregroundStyle(Color.accentColor)
+                    .background(Palette.greenField, in: Capsule())
+                    .foregroundStyle(Palette.green)
             }
             .padding(.top, 4)
             if health.auth == .authorized {
@@ -206,13 +222,13 @@ struct DashboardView: View {
                     Button("Log calories") { Haptics.tap(); showingCalories = true }
                 }
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(.primary)
+                .foregroundStyle(Palette.ink)
                 .padding(.top, 8)
             }
             if let err = health.lastError {
                 Text(err)
                     .font(.system(size: 12))
-                    .foregroundStyle(.red.opacity(0.7))
+                    .foregroundStyle(Palette.rust.opacity(0.7))
                     .padding(.horizontal, 32)
             }
             Button("Use demo data") {
@@ -220,7 +236,7 @@ struct DashboardView: View {
                 settings.demoMode = true
             }
             .font(Theme.secondaryFont)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.inkSecondary)
             .padding(.top, 8)
         }
         .frame(maxWidth: .infinity)
@@ -246,8 +262,8 @@ struct DashboardView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .tracking(1)
                     .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Capsule().fill(Color.orange.opacity(0.2)))
-                    .foregroundStyle(.orange)
+                    .background(Capsule().fill(Palette.rust.opacity(0.2)))
+                    .foregroundStyle(Palette.rust)
             }
             Spacer()
             Button {
@@ -256,7 +272,7 @@ struct DashboardView: View {
             } label: {
                 Image(systemName: "list.bullet.rectangle")
                     .font(.system(size: 18, weight: .regular))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.inkSecondary)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -267,7 +283,7 @@ struct DashboardView: View {
             } label: {
                 Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 19, weight: .regular))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.inkSecondary)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -290,9 +306,9 @@ struct DashboardView: View {
                         .padding(.horizontal, 12).padding(.vertical, 6)
                         .background(
                             Capsule()
-                                .fill(timeframe == tf ? Color.primary.opacity(0.08) : .clear)
+                                .fill(timeframe == tf ? Palette.ink.opacity(0.08) : .clear)
                         )
-                        .foregroundStyle(timeframe == tf ? .primary : .secondary)
+                        .foregroundStyle(timeframe == tf ? .primary : Palette.inkSecondary)
                 }
                 .buttonStyle(.plain)
             }
@@ -322,15 +338,15 @@ struct DashboardView: View {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
                     Text(signed)
                         .font(.system(size: 56, weight: .light, design: .serif).monospacedDigit())
-                        .foregroundStyle(inDeficit ? Color.accentColor : .primary)
+                        .foregroundStyle(inDeficit ? Color.accentColor : Palette.ink)
                         .accessibilityLabel("\(absGap) \(settings.energyUnit.label) \(inDeficit ? "under" : "over") target")
                     Text(inDeficit ? "under" : "over")
                         .font(Theme.secondaryFont)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.inkSecondary)
                     Spacer()
                     Text("\(energyDisplay(today?.caloriesEaten ?? 0)) / \(energyDisplay(calorieTarget))")
                         .font(Theme.secondaryFont)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.inkSecondary)
                 }
             } else {
                 calibratingHero
@@ -344,13 +360,16 @@ struct DashboardView: View {
             HStack {
                 Text("\(timeframe.rawValue) d")
                     .font(.system(size: 11, weight: .regular).monospacedDigit())
-                    .foregroundStyle(.secondary.opacity(0.6))
+                    .foregroundStyle(Palette.inkSecondary.opacity(0.6))
                 Spacer()
                 Text("today")
                     .font(.system(size: 11, weight: .regular).monospacedDigit())
-                    .foregroundStyle(.secondary.opacity(0.9))
+                    .foregroundStyle(Palette.inkSecondary.opacity(0.9))
             }
         }
+        .padding(20)
+        .padding(.top, 12)
+        .background(LedgerBackground(ruleCount: 2))
         .padding(.horizontal, Theme.gutter)
         .padding(.bottom, 36)
     }
@@ -362,14 +381,14 @@ struct DashboardView: View {
             HStack(alignment: .lastTextBaseline, spacing: 8) {
                 Text("—")
                     .font(.system(size: 56, weight: .light, design: .serif).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.inkSecondary)
                 Text("calibrating")
                     .font(Theme.secondaryFont)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.inkSecondary)
                 Spacer()
                 Text("\(max(0, have)) of \(needed)")
                     .font(.system(size: 13, weight: .medium).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.inkSecondary)
             }
             calibrationDots(have: max(0, have), total: needed)
         }
@@ -379,7 +398,7 @@ struct DashboardView: View {
         HStack(spacing: 6) {
             ForEach(0..<total, id: \.self) { i in
                 Circle()
-                    .fill(i < have ? Color.accentColor : Color.primary.opacity(0.12))
+                    .fill(i < have ? Color.accentColor : Palette.ink.opacity(0.12))
                     .frame(width: 8, height: 8)
             }
             Spacer()
@@ -424,14 +443,11 @@ struct DashboardView: View {
                              action: nil)
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: settings.cardShape.radius, style: .continuous)
-                    .fill(Color.primary.opacity(0.04))
-            )
+            .paperCard(corner: settings.cardShape.radius)
             if let note = proteinShortfallNote {
                 Text(note)
                     .font(.system(size: 12))
-                    .foregroundStyle(.orange.opacity(0.85))
+                    .foregroundStyle(Palette.rust.opacity(0.85))
                     .padding(.horizontal, 4)
                     .padding(.top, 8)
             }
@@ -454,7 +470,7 @@ struct DashboardView: View {
 
     private var cardDivider: some View {
         Rectangle()
-            .fill(Color.primary.opacity(0.06))
+            .fill(Palette.ink.opacity(0.06))
             .frame(height: Theme.hairline)
             .padding(.leading, 18)
     }
@@ -466,10 +482,10 @@ struct DashboardView: View {
         return HStack(spacing: 10) {
             Text("/ \(goal.formatted())")
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
             Image(systemName: met ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 18, weight: .regular))
-                .foregroundStyle(met ? Color.accentColor : .secondary.opacity(0.4))
+                .foregroundStyle(met ? Color.accentColor : Palette.inkSecondary.opacity(0.4))
                 .accessibilityLabel(met ? "Goal met" : "Goal not yet met")
         }
     }
@@ -481,10 +497,10 @@ struct DashboardView: View {
         return HStack(spacing: 6) {
             Text("\(arrow) \(sign)")
                 .font(Theme.secondaryFont)
-                .foregroundStyle(delta < 0 ? Color.accentColor : .secondary)
+                .foregroundStyle(delta < 0 ? Color.accentColor : Palette.inkSecondary)
             Text("\(settings.smoothingDays)d")
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary.opacity(0.6))
+                .foregroundStyle(Palette.inkSecondary.opacity(0.6))
         }
     }
 
@@ -506,12 +522,12 @@ struct DashboardView: View {
     }
 
     private var divLine: some View {
-        Rectangle().fill(Color.primary.opacity(0.06)).frame(width: 0.5, height: 24)
+        Rectangle().fill(Palette.ink.opacity(0.06)).frame(width: 0.5, height: 24)
     }
 
     private func macroBlock(label: String, grams: Double?, kcalPerG: Int) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(label).font(.system(size: 11)).foregroundStyle(Palette.inkSecondary)
             Text(grams.map { "\(Int($0)) g" } ?? "—")
                 .font(.system(size: 15, weight: .regular).monospacedDigit())
         }
@@ -521,7 +537,7 @@ struct DashboardView: View {
 
     private func macroBlock(label: String, value: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(label).font(.system(size: 11)).foregroundStyle(Palette.inkSecondary)
             Text(value ?? "—")
                 .font(.system(size: 15, weight: .regular).monospacedDigit())
         }
@@ -543,11 +559,11 @@ struct DashboardView: View {
         return HStack(spacing: 10) {
             Text(target > 0 ? "/ \(target) g" : "/ —")
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
             if target > 0 && !met {
                 Text("−\(short)")
                     .font(Theme.secondaryFont.weight(.medium))
-                    .foregroundStyle(.orange.opacity(0.85))
+                    .foregroundStyle(Palette.rust.opacity(0.85))
             } else if met {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 18, weight: .regular))
@@ -564,11 +580,11 @@ struct DashboardView: View {
         return HStack(spacing: 10) {
             Text(canShow ? "/ \(energyDisplay(calorieTarget))" : "/ —")
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
             if canShow {
                 Text(signed)
                     .font(Theme.secondaryFont.weight(.medium))
-                    .foregroundStyle(gap <= 0 ? Color.accentColor : .secondary)
+                    .foregroundStyle(gap <= 0 ? Color.accentColor : Palette.inkSecondary)
             }
         }
     }
@@ -578,11 +594,11 @@ struct DashboardView: View {
         let content = HStack {
             Text(label)
                 .font(Theme.labelFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
             Spacer()
             Text(value)
                 .font(Theme.valueFont)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Palette.ink)
             trailing
         }
         .padding(.horizontal, 18)
@@ -615,15 +631,18 @@ struct DashboardView: View {
                     VStack(alignment: .leading) {
                         Text(format(hi))
                             .font(.system(size: 10, weight: .regular).monospacedDigit())
-                            .foregroundStyle(.secondary.opacity(0.6))
+                            .foregroundStyle(Palette.inkSecondary.opacity(0.6))
                         Spacer()
                         Text(format(lo))
                             .font(.system(size: 10, weight: .regular).monospacedDigit())
-                            .foregroundStyle(.secondary.opacity(0.6))
+                            .foregroundStyle(Palette.inkSecondary.opacity(0.6))
                     }
                     .frame(height: 70)
                 }
             }
+            ScalePlatform()
+                .frame(height: 22)
+                .padding(.top, 2)
         }
         .padding(.horizontal, Theme.gutter)
         .padding(.bottom, 36)
@@ -655,35 +674,20 @@ struct DashboardView: View {
             .padding(.horizontal, Theme.gutter)
             .padding(.bottom, 8)
 
-            ZStack(alignment: .bottomLeading) {
-                Sparkline(values: trend.tdeeSeries, lineWidth: 1.0, fill: true)
-                    .frame(height: 130)
-                    .opacity(0.35)
-                    .padding(.horizontal, Theme.gutter)
-
-                HStack(alignment: .lastTextBaseline, spacing: 10) {
-                    if let tdee = trend.estimatedTDEE {
-                        Text(energyDisplay(tdee))
-                            .font(.system(size: 64, weight: .light, design: .serif).monospacedDigit())
-                        Text(settings.energyUnit.label)
-                            .font(.system(size: 17, weight: .regular).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("—")
-                            .font(.system(size: 64, weight: .light, design: .serif).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                        Text(settings.energyUnit.label)
-                            .font(.system(size: 17, weight: .regular).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .padding(.leading, Theme.gutter)
-                .padding(.bottom, 8)
-            }
+            BrassDialGauge(
+                needleFraction: dialNeedleFraction,
+                centerValue: trend.estimatedTDEE.map { energyDisplay($0) } ?? "—",
+                centerUnit: settings.energyUnit.label,
+                isCalibrating: trend.estimatedTDEE == nil
+            )
+            .frame(height: 260)
+            .padding(.horizontal, Theme.gutter)
+            .accessibilityElement()
+            .accessibilityLabel(dialAccessibilityLabel)
 
             Text(maintenanceFooter)
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
                 .padding(.horizontal, Theme.gutter)
                 .padding(.top, 14)
                 .padding(.bottom, 28)
@@ -697,16 +701,34 @@ struct DashboardView: View {
         return "Eaten calories adjusted by your \(settings.smoothingDays)-day weight trend."
     }
 
+    // The dial's needle reads the same "day's balance" as the cal-gap ledger above it —
+    // one instrument, the way a real utility meter reads load against a fixed scale.
+    // ±600 kcal fully deflects the needle; that is roughly 2.5x the default deficit
+    // target, wide enough that an ordinary day doesn't pin the needle at the stop.
+    private var dialNeedleFraction: Double {
+        guard trend.estimatedTDEE != nil else { return 0 }
+        return max(-1, min(1, Double(calorieGapToday) / 600.0))
+    }
+
+    private var dialAccessibilityLabel: String {
+        guard let tdee = trend.estimatedTDEE else {
+            return "Maintenance calibrating, \(max(0, 8 - trend.calibrationDaysRemaining)) of 8 days"
+        }
+        let gap = calorieGapToday
+        let state = gap <= 0 ? "under" : "over"
+        return "Maintenance \(energyDisplay(tdee)) \(settings.energyUnit.label). Today \(abs(gap)) \(state) target."
+    }
+
     private var deltaPill: some View {
         let d = trend.tdeeDeltaFromLastWeek
         let arrow = d < 0 ? "▼" : (d > 0 ? "▲" : "·")
         return HStack(spacing: 6) {
             Text(arrow)
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
             Text("\(abs(d)) wk-over-wk")
                 .font(Theme.secondaryFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
         }
     }
 
@@ -718,16 +740,16 @@ struct DashboardView: View {
             HStack {
                 Text("Projected 4-wk")
                     .font(Theme.labelFont)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.inkSecondary)
                 Spacer()
                 let p = trend.projected4WeekChangeLb
                 let sign = p < 0 ? "−" : "+"
                 Text(trend.estimatedTDEE != nil ? "\(sign)\(String(format: "%.1f", abs(p))) lb" : "—")
                     .font(.system(size: 19, weight: .regular, design: .serif).monospacedDigit())
-                    .foregroundStyle(p < 0 && trend.estimatedTDEE != nil ? Color.accentColor : .primary)
+                    .foregroundStyle(p < 0 && trend.estimatedTDEE != nil ? Color.accentColor : Palette.ink)
                 Text("@ pace")
                     .font(Theme.secondaryFont)
-                    .foregroundStyle(.secondary.opacity(0.6))
+                    .foregroundStyle(Palette.inkSecondary.opacity(0.6))
             }
             .padding(.horizontal, Theme.gutter)
             .frame(height: Theme.rowHeight)
@@ -923,7 +945,7 @@ struct PressableRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(
-                Color.primary.opacity(configuration.isPressed ? 0.06 : 0)
+                Palette.ink.opacity(configuration.isPressed ? 0.06 : 0)
             )
     }
 }
