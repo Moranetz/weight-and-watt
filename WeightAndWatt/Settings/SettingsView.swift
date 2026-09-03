@@ -31,7 +31,8 @@ struct SettingsView: View {
                 Spacer(minLength: 60)
             }
         }
-        .background(Color(.systemBackground))
+        .background(SunWash())
+        .foregroundStyle(Palette.ink)
     }
 
     private var topBar: some View {
@@ -67,13 +68,13 @@ struct SettingsView: View {
             HStack(spacing: 10) {
                 Image(systemName: settings.paused ? "pause.circle.fill" : "play.circle.fill")
                     .font(.system(size: 22))
-                    .foregroundStyle(settings.paused ? Color.orange : Color.accentColor)
+                    .foregroundStyle(settings.paused ? Palette.rust : Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vacation mode")
                         .font(.system(size: 16, weight: .medium))
                     Text(settings.paused ? "Maintenance recalc frozen, deficit warnings hidden" : "Active, TDEE updates daily")
                         .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.inkSecondary)
                 }
                 Spacer()
                 Toggle("", isOn: $settings.paused).labelsHidden()
@@ -81,13 +82,13 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 Image(systemName: "heart.text.square.fill")
                     .font(.system(size: 22))
-                    .foregroundStyle(Color.pink)
+                    .foregroundStyle(Palette.brassDeep)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Apple Health")
                         .font(.system(size: 16, weight: .medium))
                     Text(healthStatus)
                         .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.inkSecondary)
                 }
                 Spacer()
                 Button(healthAction) {
@@ -109,6 +110,9 @@ struct SettingsView: View {
                     .labelsHidden()
             }
         }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .paperCard(corner: 14)
         .padding(.horizontal, Theme.gutter)
         .padding(.top, 4)
     }
@@ -123,6 +127,9 @@ struct SettingsView: View {
                          selection: Binding(get: { settings.energyUnit }, set: { settings.energyUnit = $0 }),
                          options: EnergyUnit.allCases) { $0.label }
         }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .paperCard(corner: 14)
         .padding(.horizontal, Theme.gutter)
     }
 
@@ -148,6 +155,9 @@ struct SettingsView: View {
                        inc: { settings.dayCutoffHour = min(8, settings.dayCutoffHour + 1) },
                        dec: { settings.dayCutoffHour = max(0, settings.dayCutoffHour - 1) })
         }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .paperCard(corner: 14)
         .padding(.horizontal, Theme.gutter)
     }
 
@@ -172,11 +182,14 @@ struct SettingsView: View {
                            dec: { settings.proteinPerKg = max(0.8, settings.proteinPerKg - 0.1) })
                 Text("Sedentary 1.2 / Active 1.6 / Athlete 2.2 g/kg per Hector & Phillips (Int J Sport Nutr Exerc Metab, 2018), ISSN Position Stand 2017, Helms 2014. Activity preset writes to the per-kg stepper; tweak below if needed. Not medical advice; lower for kidney disease.")
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary.opacity(0.8))
+                    .foregroundStyle(Palette.inkSecondary.opacity(0.8))
                     .padding(.top, 12)
                     .padding(.bottom, 4)
             }
         }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .paperCard(corner: 14)
         .padding(.horizontal, Theme.gutter)
     }
 
@@ -197,7 +210,7 @@ struct SettingsView: View {
                                 .frame(width: 24, height: 24)
                                 .overlay(
                                     Circle()
-                                        .stroke(Color.primary,
+                                        .stroke(Palette.ink,
                                                 lineWidth: settings.accent == choice ? 1.5 : 0)
                                 )
                         }
@@ -216,6 +229,9 @@ struct SettingsView: View {
                          selection: Binding(get: { settings.density }, set: { settings.density = $0 }),
                          options: Density.allCases) { $0.label }
         }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .paperCard(corner: 14)
         .padding(.horizontal, Theme.gutter)
     }
 
@@ -247,6 +263,9 @@ struct SettingsView: View {
                 })
             }
         }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .paperCard(corner: 14)
         .padding(.horizontal, Theme.gutter)
     }
 
@@ -277,6 +296,9 @@ struct SettingsView: View {
             }
             .frame(height: 48)
         }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .paperCard(corner: 14)
         .padding(.horizontal, Theme.gutter)
     }
 
@@ -284,7 +306,7 @@ struct SettingsView: View {
 
     private var divider: some View {
         Rectangle()
-            .fill(Color.primary.opacity(0.06))
+            .fill(Palette.ink.opacity(0.06))
             .frame(height: Theme.hairline)
     }
 
@@ -304,9 +326,9 @@ struct SettingsView: View {
                             .padding(.horizontal, 10).padding(.vertical, 5)
                             .background(
                                 Capsule()
-                                    .fill(selection.wrappedValue == opt ? Color.primary.opacity(0.08) : .clear)
+                                    .fill(selection.wrappedValue == opt ? Palette.ink.opacity(0.08) : .clear)
                             )
-                            .foregroundStyle(selection.wrappedValue == opt ? .primary : .secondary)
+                            .foregroundStyle(selection.wrappedValue == opt ? .primary : Palette.inkSecondary)
                     }
                     .buttonStyle(.plain)
                 }
@@ -322,7 +344,7 @@ struct SettingsView: View {
             Spacer()
             Text(value)
                 .font(Theme.valueFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.inkSecondary)
                 .padding(.trailing, 12)
             HStack(spacing: 0) {
                 Button { Haptics.soft(); dec() } label: {
@@ -330,7 +352,7 @@ struct SettingsView: View {
                         .frame(width: 36, height: 32)
                         .contentShape(Rectangle())
                 }
-                Rectangle().fill(Color.primary.opacity(0.1)).frame(width: Theme.hairline, height: 20)
+                Rectangle().fill(Palette.ink.opacity(0.1)).frame(width: Theme.hairline, height: 20)
                 Button { Haptics.soft(); inc() } label: {
                     Image(systemName: "plus")
                         .frame(width: 36, height: 32)
@@ -338,7 +360,7 @@ struct SettingsView: View {
                 }
             }
             .background(
-                Capsule().fill(Color.primary.opacity(0.06))
+                Capsule().fill(Palette.ink.opacity(0.06))
             )
             .buttonStyle(.plain)
         }

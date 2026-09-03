@@ -15,7 +15,7 @@ struct Sparkline: View {
                         p.move(to: CGPoint(x: 0, y: geo.size.height / 2))
                         p.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height / 2))
                     }
-                    .stroke(Color.secondary.opacity(0.3), lineWidth: lineWidth)
+                    .stroke(Palette.inkSecondary.opacity(0.3), lineWidth: lineWidth)
                 )
             }
             let w = geo.size.width
@@ -43,15 +43,15 @@ struct Sparkline: View {
                     if fill {
                         path
                             .strokedPath(StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
-                            .fill(Color.primary.opacity(0.85))
+                            .fill(Palette.ink.opacity(0.85))
                         path
                             .closeSubpathToBottom(width: w, height: h)
                             .fill(LinearGradient(
-                                colors: [Color.primary.opacity(0.10), Color.primary.opacity(0.0)],
+                                colors: [Palette.ink.opacity(0.10), Palette.ink.opacity(0.0)],
                                 startPoint: .top, endPoint: .bottom))
                     } else {
                         path
-                            .stroke(Color.primary.opacity(0.85),
+                            .stroke(Palette.ink.opacity(0.85),
                                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
                     }
                 }
@@ -80,7 +80,7 @@ struct CalGapBars: View {
 
             ZStack(alignment: .topLeading) {
                 Rectangle()
-                    .fill(Color.primary.opacity(0.18))
+                    .fill(Palette.ink.opacity(0.18))
                     .frame(height: Theme.hairline)
                     .offset(y: mid - Theme.hairline / 2)
 
@@ -88,7 +88,7 @@ struct CalGapBars: View {
                     ForEach(Array(gaps.enumerated()), id: \.offset) { i, g in
                         let h = (CGFloat(abs(g)) / absMax) * (geo.size.height / 2) * 0.9
                         let isToday = i == todayIndex
-                        let surplusFill: Color = isToday ? Color.primary.opacity(0.85) : Color.primary.opacity(0.35)
+                        let surplusFill: Color = isToday ? Palette.ink.opacity(0.85) : Palette.ink.opacity(0.35)
                         let deficitFill: Color = isToday ? Color.accentColor : Color.accentColor.opacity(0.85)
                         VStack(spacing: 0) {
                             if g > 0 {

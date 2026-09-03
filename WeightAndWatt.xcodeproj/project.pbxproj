@@ -38,6 +38,8 @@
 		FB916CDFB3E95C7DA173A015 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3F33BD5AA6EBA82E3E4D6A28 /* SwiftUI.framework */; };
 		FCC26B3AB3396FA664CD030D /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F83487576B73FDE1261F923 /* HealthKit.framework */; };
 		FFE5570C4A0542AA612D1E97 /* Sparkline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39EE44AD6A7C99403B7DFBF7 /* Sparkline.swift */; };
+		750F2D516C8C98576C98FBE5 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9EF3D59BABD2BB7830D2715 /* Palette.swift */; };
+		4FB74573B57E813DCD267837 /* WorldComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D15FDC19A6A43D13E7DD081 /* WorldComponents.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -108,6 +110,8 @@
 		F3FE3BBE6F4F41F36AAE2531 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		FAA90E557579D5A48C091AC6 /* WeightAndWattTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WeightAndWattTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FEE044FC69D92D9A0D627819 /* DebugLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLaunch.swift; sourceTree = "<group>"; };
+		F9EF3D59BABD2BB7830D2715 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		6D15FDC19A6A43D13E7DD081 /* WorldComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldComponents.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -144,6 +148,8 @@
 			children = (
 				F3FE3BBE6F4F41F36AAE2531 /* Haptics.swift */,
 				553AA560D48E5568ADFEC17D /* Theme.swift */,
+				F9EF3D59BABD2BB7830D2715 /* Palette.swift */,
+				6D15FDC19A6A43D13E7DD081 /* WorldComponents.swift */,
 			);
 			path = Theme;
 			sourceTree = "<group>";
@@ -448,6 +454,8 @@
 				C53E3C0753A06799D21F24F3 /* UndoBanner.swift in Sources */,
 				4074BF1FFB5319063F2ED68F /* WeightAndWattApp.swift in Sources */,
 				717F152783B96162BD780F2C /* WidgetSync.swift in Sources */,
+				750F2D516C8C98576C98FBE5 /* Palette.swift in Sources */,
+				4FB74573B57E813DCD267837 /* WorldComponents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

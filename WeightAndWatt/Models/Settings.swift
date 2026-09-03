@@ -65,8 +65,11 @@ enum AccentChoice: String, CaseIterable, Identifiable, Codable {
 
     var color: Color {
         switch self {
-        case .ink:   return Color(red: 0.10, green: 0.10, blue: 0.12)
-        case .sage:  return Color(red: 0.42, green: 0.55, blue: 0.45)
+        case .ink:   return Palette.ink
+        // Round 77 measured this at C* well under 1 — achromatic sage on white read as
+        // "no soul." Deepened to a real, saturated green (#235C38, L 34.6 / C* 31.8) so
+        // it carries as a field-and-ink accent rather than a grey tint. See Palette.swift.
+        case .sage:  return Palette.green
         case .slate: return Color(red: 0.36, green: 0.45, blue: 0.55)
         case .ember: return Color(red: 0.78, green: 0.42, blue: 0.30)
         case .plum:  return Color(red: 0.45, green: 0.32, blue: 0.50)

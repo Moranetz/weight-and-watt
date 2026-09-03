@@ -19,7 +19,7 @@ enum Theme {
 struct Hairline: View {
     var body: some View {
         Rectangle()
-            .fill(Color.primary.opacity(0.12))
+            .fill(Palette.inkFaint.opacity(0.32))
             .frame(height: Theme.hairline)
     }
 }
@@ -29,7 +29,7 @@ extension View {
         self
             .font(Theme.sectionFont)
             .tracking(0.8)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.inkSecondary)
             .textCase(.uppercase)
     }
 }

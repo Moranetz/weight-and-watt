@@ -9,7 +9,7 @@ struct ErrorBanner: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
+                .foregroundStyle(Palette.rust)
             Text(message)
                 .font(.system(size: 13))
                 .lineLimit(2)
@@ -31,7 +31,7 @@ struct ErrorBanner: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.inkSecondary)
                     .frame(width: 22, height: 22)
             }
             .buttonStyle(.plain)
@@ -40,7 +40,7 @@ struct ErrorBanner: View {
         .padding(.vertical, 12)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(.tertiarySystemBackground))
+                .fill(Palette.paperLit)
                 .shadow(color: Color.black.opacity(0.15), radius: 12, y: 4)
         )
         .padding(.horizontal, 20)

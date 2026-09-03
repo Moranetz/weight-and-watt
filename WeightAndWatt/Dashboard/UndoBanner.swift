@@ -35,7 +35,7 @@ struct UndoBanner: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.inkSecondary)
                     .frame(width: 24, height: 24)
             }
             .buttonStyle(.plain)
@@ -43,7 +43,7 @@ struct UndoBanner: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(
-            Capsule().fill(Color(.tertiarySystemBackground))
+            Capsule().fill(Palette.paperLit)
                 .shadow(color: Color.black.opacity(0.15), radius: 12, y: 4)
         )
         .padding(.horizontal, 20)
