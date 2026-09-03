@@ -130,7 +130,26 @@ struct DashboardView: View {
         .onReceive(NotificationCenter.default.publisher(for: .weightAndWattOpenWeighIn)) { _ in
             showingWeighIn = true
         }
+        #if DEBUG
+        .task { presentDebugSheetIfRequested() }
+        #endif
     }
+
+    #if DEBUG
+    /// Fleet-loop capture only: opens the sheet named by `-wwShowSheet` so a capture
+    /// script can reach every main sheet without tapping through the app.
+    private func presentDebugSheetIfRequested() {
+        switch DebugLaunch.sheetToShow {
+        case "settings": showingSettings = true
+        case "history": showingHistory = true
+        case "weighin": showingWeighIn = true
+        case "calories": showingCalories = true
+        case "daydetail":
+            detailDay = today ?? DailySnapshot(date: Calendar.current.dayBucket(for: Date(), cutoffHour: settings.dayCutoffHour))
+        default: break
+        }
+    }
+    #endif
 
     private func pushWidget() {
         WidgetSync.push(
@@ -142,11 +161,24 @@ struct DashboardView: View {
         )
     }
 
+    // Health can be authorized with zero samples yet — that is not the same screen as
+    // "not connected." Saying "Connect Apple Health" next to a "Refresh" button once
+    // access is already granted told a connected user to do something they'd already done.
+    private var emptyStateHeading: String {
+        health.auth == .authorized ? "No entries yet" : "Connect Apple Health"
+    }
+
+    private var emptyStateBody: String {
+        health.auth == .authorized
+            ? "Health is connected. Log a weigh-in or a meal below, or wait for today's steps to sync."
+            : "Weight & Watt reads your steps, weight, and dietary energy from Health to compute your real maintenance number."
+    }
+
     private var emptyState: some View {
         VStack(spacing: 18) {
-            Text("Connect Apple Health")
+            Text(emptyStateHeading)
                 .font(.system(.title2, design: .serif).weight(.light))
-            Text("Weight & Watt reads your steps, weight, and dietary energy from Health to compute your real maintenance number.")
+            Text(emptyStateBody)
                 .font(Theme.secondaryFont)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -166,6 +198,17 @@ struct DashboardView: View {
                     .foregroundStyle(Color.accentColor)
             }
             .padding(.top, 4)
+            if health.auth == .authorized {
+                // Connected but nothing logged yet had no way to log anything from this
+                // screen — the entry sheets already exist, they just weren't reachable here.
+                HStack(spacing: 12) {
+                    Button("Log weigh-in") { Haptics.tap(); showingWeighIn = true }
+                    Button("Log calories") { Haptics.tap(); showingCalories = true }
+                }
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(.primary)
+                .padding(.top, 8)
+            }
             if let err = health.lastError {
                 Text(err)
                     .font(.system(size: 12))
@@ -406,7 +449,7 @@ struct DashboardView: View {
         guard short >= 20 else { return nil }
         let inDeficit = (today?.caloriesEaten ?? 0) <= calorieTarget
         guard inDeficit else { return nil }
-        return "Under protein target by \(short) g while in deficit — risk of lean-mass loss."
+        return "Under protein target by \(short) g while in deficit. Risk of lean-mass loss."
     }
 
     private var cardDivider: some View {

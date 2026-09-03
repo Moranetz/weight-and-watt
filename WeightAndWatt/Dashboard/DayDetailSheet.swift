@@ -104,7 +104,7 @@ struct DayDetailSheet: View {
                 .font(Theme.labelFont)
                 .foregroundStyle(.secondary)
             Spacer()
-            TextField(unit == "lb" || unit == "kg" ? "180.5" : "1940", text: text)
+            TextField(placeholder(forUnit: unit), text: text)
                 .keyboardType(focus == .weight ? .decimalPad : .numberPad)
                 .multilineTextAlignment(.trailing)
                 .font(Theme.valueFont)
@@ -129,6 +129,17 @@ struct DayDetailSheet: View {
         .frame(height: 64)
     }
 
+    /// The calorie field's placeholder ("1940") was leaking into the protein field too,
+    /// since both used `unit != "lb"/"kg"` as the same branch — a protein row showing
+    /// "1940 g" reads as a real, already-logged value on an otherwise empty day.
+    private func placeholder(forUnit unit: String) -> String {
+        switch unit {
+        case "lb", "kg": return "180.5"
+        case "g": return "150"
+        default: return "1940"
+        }
+    }
+
     private func readOnlyRow(_ label: String, value: String) -> some View {
         HStack {
             Text(label)
@@ -144,7 +155,7 @@ struct DayDetailSheet: View {
     }
 
     private var sourceFooter: some View {
-        Text(settings.demoMode ? "Demo data — edits are local." : "Edits sync to Apple Health at this date.")
+        Text(settings.demoMode ? "Demo data. Edits are local." : "Edits sync to Apple Health at this date.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .padding(.horizontal, Theme.gutter)

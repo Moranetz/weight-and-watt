@@ -6,6 +6,12 @@ struct WeightAndWattApp: App {
     @StateObject private var health = HealthStore()
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        #if DEBUG
+        DebugLaunch.applyOnboardingAndHealthOverrides()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -20,6 +26,12 @@ struct WeightAndWattApp: App {
             .tint(settings.accent.color)
             .task {
                 if let cached = DemoStore.shared.load() { _ = cached }
+                #if DEBUG
+                if DebugLaunch.isHealthEmptyOverride {
+                    health.debugForceEmptyAuthorized()
+                    return
+                }
+                #endif
                 if !settings.demoMode && settings.onboardingComplete {
                     await health.requestAuthorization()
                 }

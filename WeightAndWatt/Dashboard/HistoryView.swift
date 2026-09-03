@@ -8,35 +8,48 @@ struct HistoryView: View {
     let calorieTarget: Int
     let onTapDay: (DailySnapshot) -> Void
 
+    // HealthKit day-buckets the query range whether or not there is a sample in it, so a
+    // brand-new connection queries in with N rows of "—" instead of zero rows. That reads
+    // as fabricated history rather than an honest "nothing logged yet."
+    private var hasAnyRealData: Bool {
+        snapshots.contains { $0.weightLb != nil || $0.caloriesEaten != nil || $0.steps != nil }
+    }
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    ForEach(grouped, id: \.weekStart) { group in
-                        Section {
-                            ForEach(group.days) { day in
-                                row(day)
+            SwiftUI.Group {
+                if hasAnyRealData {
+                    ScrollView {
+                        LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                            ForEach(grouped, id: \.weekStart) { group in
+                                Section {
+                                    ForEach(group.days) { day in
+                                        row(day)
+                                            .background(Color(.systemBackground))
+                                        if day.id != group.days.last?.id {
+                                            Hairline().padding(.leading, Theme.gutter)
+                                        }
+                                    }
+                                } header: {
+                                    HStack {
+                                        Text(group.weekStart, format: .dateTime.month(.abbreviated).day())
+                                            .sectionLabel()
+                                        Spacer()
+                                        Text("Week of")
+                                            .sectionLabel()
+                                    }
+                                    .padding(.horizontal, Theme.gutter)
+                                    .padding(.top, 24)
+                                    .padding(.bottom, 8)
                                     .background(Color(.systemBackground))
-                                if day.id != group.days.last?.id {
-                                    Hairline().padding(.leading, Theme.gutter)
                                 }
                             }
-                        } header: {
-                            HStack {
-                                Text(group.weekStart, format: .dateTime.month(.abbreviated).day())
-                                    .sectionLabel()
-                                Spacer()
-                                Text("Week of")
-                                    .sectionLabel()
-                            }
-                            .padding(.horizontal, Theme.gutter)
-                            .padding(.top, 24)
-                            .padding(.bottom, 8)
-                            .background(Color(.systemBackground))
                         }
+                        Spacer(minLength: 40)
                     }
+                } else {
+                    noHistoryYet
                 }
-                Spacer(minLength: 40)
             }
             .background(Color(.systemBackground))
             .navigationTitle("History")
@@ -47,6 +60,20 @@ struct HistoryView: View {
                 }
             }
         }
+    }
+
+    private var noHistoryYet: some View {
+        VStack(spacing: 10) {
+            Text("No history yet")
+                .font(.system(.title2, design: .serif).weight(.light))
+            Text("Weigh-ins and calories you log will show up here, one row per day.")
+                .font(Theme.secondaryFont)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 40)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 100)
     }
 
     private struct Group {

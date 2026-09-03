@@ -71,7 +71,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vacation mode")
                         .font(.system(size: 16, weight: .medium))
-                    Text(settings.paused ? "Maintenance recalc frozen, deficit warnings hidden" : "Active — TDEE updates daily")
+                    Text(settings.paused ? "Maintenance recalc frozen, deficit warnings hidden" : "Active, TDEE updates daily")
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                 }
@@ -352,7 +352,7 @@ struct SettingsView: View {
         case .authorized:
             let n = health.snapshots.compactMap { $0.weightLb }.count
             return "Connected · \(n) weigh-ins"
-        case .denied: return "Denied — enable in iOS Settings"
+        case .denied: return "Denied. Enable in iOS Settings"
         case .unavailable: return "Not available on this device"
         }
     }

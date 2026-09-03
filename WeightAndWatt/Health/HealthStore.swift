@@ -53,6 +53,15 @@ final class HealthStore: ObservableObject {
         }
     }
 
+    #if DEBUG
+    /// Fleet-loop capture only: shows the real "connected, zero entries yet" day-one
+    /// state without a live HealthKit permission prompt blocking the screenshot.
+    func debugForceEmptyAuthorized() {
+        auth = .authorized
+        snapshots = []
+    }
+    #endif
+
     func openIOSSettings() {
         #if canImport(UIKit)
         if let url = URL(string: UIApplication.openSettingsURLString) {

@@ -19,6 +19,7 @@
 		639B492AB9B0465CE2933B1E /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3FE3BBE6F4F41F36AAE2531 /* Haptics.swift */; };
 		69E64BEC6EF45B126EA96F55 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B13378BB35CF922F2B4BC75 /* SettingsView.swift */; };
 		6E09B35ED1ED94683021774E /* ErrorBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C10B8525A67568EDCCE437 /* ErrorBanner.swift */; };
+		6E223D6937FA80A95D7C79C9 /* DebugLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEE044FC69D92D9A0D627819 /* DebugLaunch.swift */; };
 		706EC8EF6B1BF98B70C2EA1A /* DailySnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58431596939EAC871AFA7B2F /* DailySnapshot.swift */; };
 		717F152783B96162BD780F2C /* WidgetSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = D90FF8B2B2AE9B8E8203127A /* WidgetSync.swift */; };
 		93EE02BDD017CD5ED42C99D5 /* HealthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C86444078D822BF24F30CF /* HealthStore.swift */; };
@@ -106,6 +107,7 @@
 		E4CD043D38C21AB53851A017 /* TrendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendTests.swift; sourceTree = "<group>"; };
 		F3FE3BBE6F4F41F36AAE2531 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		FAA90E557579D5A48C091AC6 /* WeightAndWattTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WeightAndWattTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FEE044FC69D92D9A0D627819 /* DebugLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLaunch.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -244,6 +246,7 @@
 			isa = PBXGroup;
 			children = (
 				07BA60824171E94D80273BBD /* Assets.xcassets */,
+				FEE044FC69D92D9A0D627819 /* DebugLaunch.swift */,
 				83993CEE0C338CE76BE6E13D /* Info.plist */,
 				972084CB548BF56D48B35B93 /* QuickIntents.swift */,
 				92A6A822B4A99BC8CB5042AB /* WeightAndWattApp.swift */,
@@ -427,6 +430,7 @@
 				CDEE36DFCC9DE0B810CB9330 /* DashboardView.swift in Sources */,
 				E24A21687F964748124ACC4B /* DayBucket.swift in Sources */,
 				A4D181FF6FB362756659BCC1 /* DayDetailSheet.swift in Sources */,
+				6E223D6937FA80A95D7C79C9 /* DebugLaunch.swift in Sources */,
 				DDBCC3754BBB88A9630AF6B5 /* DemoStore.swift in Sources */,
 				5F8C669FEEF10091DCD5F014 /* EntrySheets.swift in Sources */,
 				6E09B35ED1ED94683021774E /* ErrorBanner.swift in Sources */,
