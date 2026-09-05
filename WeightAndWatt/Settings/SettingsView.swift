@@ -8,6 +8,13 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
+                #if DEBUG
+                // -wwReminderDenied also lifts this block to the top so a capture can see it.
+                // It normally sits below the fold in this sheet, and the settings sheet has no
+                // scroll hook. Learned on Reckon the same day, after four failed attempts to
+                // scroll a capture down to an equivalent row: move the block, not the viewport.
+                if reminderDenied { reminderBlock }
+                #endif
                 topBar
                 healthBlock
                 Hairline()
@@ -235,6 +242,14 @@ struct SettingsView: View {
         .padding(.horizontal, Theme.gutter)
     }
 
+    /// Set when the system refuses, so a switch turning itself back off has a reason beside it.
+    /// -wwReminderDenied 1 reaches the state, since the refusal cannot be driven headlessly.
+    #if DEBUG
+    @State private var reminderDenied = UserDefaults.standard.bool(forKey: "wwReminderDenied")
+    #else
+    @State private var reminderDenied = false
+    #endif
+
     private var reminderBlock: some View {
         VStack(spacing: 0) {
             HStack {
@@ -244,11 +259,25 @@ struct SettingsView: View {
                 Toggle("", isOn: Binding(get: { settings.reminderEnabled },
                                           set: { newValue in
                     settings.reminderEnabled = newValue
-                    Task { await Reminders.apply(enabled: newValue, hour: settings.reminderHour) }
+                    Task {
+                        let scheduled = await Reminders.apply(enabled: newValue, hour: settings.reminderHour)
+                        await MainActor.run {
+                            reminderDenied = newValue && !scheduled
+                            if reminderDenied { settings.reminderEnabled = false }
+                        }
+                    }
                 }))
                     .labelsHidden()
             }
             .frame(height: 48)
+            if reminderDenied {
+                Text("Notifications are off for Weight & Watt, so the reminder cannot arrive. Settings, then Weight & Watt, will turn them on.")
+                    .font(Theme.secondaryFont)
+                    .foregroundStyle(Palette.rustInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 8)
+            }
             if settings.reminderEnabled {
                 divider
                 stepperRow(label: "At",

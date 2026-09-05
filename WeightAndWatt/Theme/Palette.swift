@@ -41,7 +41,12 @@ enum Palette {
     static let brassField = Color(red: 0.906, green: 0.784, blue: 0.533) // #E7C888 L 81.9 C* 36.1
     static let brassMid   = Color(red: 0.780, green: 0.604, blue: 0.294) // #C79A4B L 66.3 C* 47.7
     static let brassDeep  = Color(red: 0.549, green: 0.392, blue: 0.137) // #8C6423 L 45.4 C* 42.6
-    static let brassInk   = Color(red: 0.361, green: 0.247, blue: 0.078) // #5C3F14 L 29.1 C* 31.3
+    static let brassInk   = Color(red: 0.361, green: 0.247, blue: 0.078) // #5C3F14 L 29.1 C*
+    /// The warning ink. Fleet round 114 (2026-09-05): this world had no red at all, so a refused
+    /// permission had no voice available to it. A rust in the paper world's own warm family,
+    /// hue 16 at lightness 18, which measures APCA Lc 76.4 on the paper against the plain ink's
+    /// 73.7, so it is the most legible thing on the page as well as the only red.
+    static let rustInk    = Color(red: 0.325, green: 0.114, blue: 0.035) // #531D09 Lc 76.4 on paper 31.3
 
     // MARK: Green — sage deepened to a real, saturated colour. Field + ink pair.
     // Field: a pale minty wash for chips/backgrounds. #D3E3C6, L 88.4 / C* 16.2.
