@@ -3,3 +3,6 @@ build/
 *.xcuserstate
 xcuserdata/
 DerivedData/
+.build/
+.swiftpm/
+Package.resolved
