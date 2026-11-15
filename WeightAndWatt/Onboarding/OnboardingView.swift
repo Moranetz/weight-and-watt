@@ -85,7 +85,7 @@ struct OnboardingView: View {
             Text("Daily deficit")
                 .font(.system(size: 28, weight: .light, design: .serif))
             HStack(alignment: .lastTextBaseline) {
-                Text("\(settings.dailyDeficitTarget)")
+                Text("\(settings.energyUnit.fromKcal(settings.dailyDeficitTarget))")
                     .font(.system(size: 64, weight: .light, design: .serif).monospacedDigit())
                 Text(settings.energyUnit.label)
                     .font(.system(size: 17)).foregroundStyle(Palette.inkSecondary)

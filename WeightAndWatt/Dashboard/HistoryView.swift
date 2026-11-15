@@ -5,7 +5,8 @@ struct HistoryView: View {
     @Environment(\.dismiss) private var dismiss
 
     let snapshots: [DailySnapshot]
-    let calorieTarget: Int
+    /// Nil while there is no maintenance estimate, in which case no gap is shown.
+    let calorieTarget: Int?
     let onTapDay: (DailySnapshot) -> Void
 
     // HealthKit day-buckets the query range whether or not there is a sample in it, so a
@@ -113,14 +114,11 @@ struct HistoryView: View {
     }
 
     private func row(_ day: DailySnapshot) -> some View {
-        let gap = (day.caloriesEaten ?? 0) - calorieTarget
-        let weightStr: String = {
-            guard let lb = day.weightLb else { return "—" }
-            switch settings.weightUnit {
-            case .lb: return String(format: "%.1f", lb)
-            case .kg: return String(format: "%.1f", lb * 0.453592)
-            }
+        let gap: Int? = {
+            guard let eaten = day.caloriesEaten, let target = calorieTarget else { return nil }
+            return settings.energyUnit.fromKcal(eaten - target)
         }()
+        let weightStr = day.weightLb.map { String(format: "%.1f", settings.weightUnit.fromPounds($0)) } ?? "—"
         return Button {
             Haptics.tap()
             onTapDay(day)
@@ -137,12 +135,12 @@ struct HistoryView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(weightStr)
                         .font(Theme.valueFont)
-                    Text(day.caloriesEaten.map { "\($0.formatted())" } ?? "—")
+                    Text(day.caloriesEaten.map { settings.energyUnit.fromKcal($0).formatted() } ?? "—")
                         .font(.system(size: 13).monospacedDigit())
                         .foregroundStyle(Palette.inkSecondary)
                 }
                 .frame(width: 80, alignment: .trailing)
-                gapBadge(gap, hasCalories: day.caloriesEaten != nil)
+                gapBadge(gap)
                     .frame(width: 64, alignment: .trailing)
             }
             .padding(.horizontal, Theme.gutter)
@@ -153,16 +151,16 @@ struct HistoryView: View {
     }
 
     @ViewBuilder
-    private func gapBadge(_ gap: Int, hasCalories: Bool) -> some View {
-        if !hasCalories {
-            Text("—")
-                .font(.system(size: 13).monospacedDigit())
-                .foregroundStyle(Palette.inkSecondary.opacity(0.4))
-        } else {
+    private func gapBadge(_ gap: Int?) -> some View {
+        if let gap {
             let signed = gap >= 0 ? "+\(gap)" : "−\(abs(gap))"
             Text(signed)
                 .font(.system(size: 13, weight: .medium).monospacedDigit())
                 .foregroundStyle(gap <= 0 ? Color.accentColor : Palette.inkSecondary)
+        } else {
+            Text("—")
+                .font(.system(size: 13).monospacedDigit())
+                .foregroundStyle(Palette.inkSecondary.opacity(0.4))
         }
     }
 

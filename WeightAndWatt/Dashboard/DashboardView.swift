@@ -31,7 +31,12 @@ struct DashboardView: View {
 
     private var today: DailySnapshot? { snapshots.last }
     private var trend: TrendComputation {
-        Trend.compute(snapshots, window: settings.smoothingDays)
+        // The math always sees the full history. The timeframe picker only changes how much
+        // of the result is drawn, so the maintenance number is the same on 7d, 30d and 90d.
+        Trend.compute(allSnapshots, window: settings.smoothingDays)
+    }
+    private var visibleTrendWeights: [Double?] {
+        Array(trend.smoothedWeights.suffix(timeframe.rawValue))
     }
 
     private var calorieTarget: Int {
@@ -78,7 +83,7 @@ struct DashboardView: View {
             }
             if let err = health.lastError, !showEmptyState {
                 ErrorBanner(message: "Health: \(err)",
-                            onRetry: { Task { await health.refresh(cutoffHour: settings.dayCutoffHour) } },
+                            onRetry: { Task { await health.refresh() } },
                             onDismiss: { health.lastError = nil })
             } else if let undo = undoAction {
                 UndoBanner(action: undo, onDismiss: { undoAction = nil })
@@ -92,7 +97,8 @@ struct DashboardView: View {
                 .environmentObject(health)
         }
         .sheet(isPresented: $showingHistory) {
-            HistoryView(snapshots: allSnapshots, calorieTarget: calorieTarget) { day in
+            HistoryView(snapshots: allSnapshots,
+                        calorieTarget: trend.estimatedTDEE == nil ? nil : calorieTarget) { day in
                 showingHistory = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     detailDay = day
@@ -114,26 +120,27 @@ struct DashboardView: View {
             .environmentObject(settings)
         }
         .sheet(isPresented: $showingWeighIn) {
-            WeighInSheet { newWeight in logWeight(newWeight) }
+            WeighInSheet(unit: settings.weightUnit) { newWeight in logWeight(newWeight) }
                 .presentationDetents([.height(280)])
         }
         .sheet(isPresented: $showingCalories) {
             CaloriesSheet(
                 current: today?.caloriesEaten ?? 0,
                 yesterdayCalories: yesterdayCalories,
-                avgLast7: avgLast7Calories
+                avgLast7: avgLast7Calories,
+                unit: settings.energyUnit
             ) { newCals in logCalories(newCals) }
                 .presentationDetents([.height(340)])
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 nowTick = Date()
-                if !settings.demoMode { Task { await health.refresh(cutoffHour: settings.dayCutoffHour) } }
+                if !settings.demoMode { Task { await health.refresh() } }
                 pushWidget()
             }
         }
         .onChange(of: settings.dayCutoffHour) { _, _ in
-            if !settings.demoMode { Task { await health.refresh(cutoffHour: settings.dayCutoffHour) } }
+            if !settings.demoMode { Task { await health.refresh() } }
             pushWidget()
         }
         .onAppear { pushWidget() }
@@ -172,8 +179,7 @@ struct DashboardView: View {
             snapshots: allSnapshots,
             stepGoal: settings.stepGoal,
             deficitTarget: settings.dailyDeficitTarget,
-            smoothing: settings.smoothingDays,
-            cutoffHour: settings.dayCutoffHour
+            smoothing: settings.smoothingDays
         )
     }
 
@@ -339,7 +345,7 @@ struct DashboardView: View {
                     Text(signed)
                         .font(.system(size: 56, weight: .light, design: .serif).monospacedDigit())
                         .foregroundStyle(inDeficit ? Color.accentColor : Palette.ink)
-                        .accessibilityLabel("\(absGap) \(settings.energyUnit.label) \(inDeficit ? "under" : "over") target")
+                        .accessibilityLabel("\(energyDisplay(absGap)) \(settings.energyUnit.label) \(inDeficit ? "under" : "over") target")
                     Text(inDeficit ? "under" : "over")
                         .font(Theme.secondaryFont)
                         .foregroundStyle(Palette.inkSecondary)
@@ -375,22 +381,34 @@ struct DashboardView: View {
     }
 
     private var calibratingHero: some View {
-        let needed = 8
+        let needed = Trend.requiredWeighIns
         let have = needed - trend.calibrationDaysRemaining
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .lastTextBaseline, spacing: 8) {
                 Text("—")
                     .font(.system(size: 56, weight: .light, design: .serif).monospacedDigit())
                     .foregroundStyle(Palette.inkSecondary)
-                Text("calibrating")
+                Text(waitingLabel)
                     .font(Theme.secondaryFont)
                     .foregroundStyle(Palette.inkSecondary)
                 Spacer()
-                Text("\(max(0, have)) of \(needed)")
-                    .font(.system(size: 13, weight: .medium).monospacedDigit())
-                    .foregroundStyle(Palette.inkSecondary)
+                if trend.isCalibrating {
+                    Text("\(max(0, have)) of \(needed)")
+                        .font(.system(size: 13, weight: .medium).monospacedDigit())
+                        .foregroundStyle(Palette.inkSecondary)
+                }
             }
-            calibrationDots(have: max(0, have), total: needed)
+            if trend.isCalibrating {
+                calibrationDots(have: max(0, have), total: needed)
+            }
+        }
+    }
+
+    private var waitingLabel: String {
+        switch trend.status {
+        case .needsWeighIns, .ready: return "calibrating"
+        case .needsRecentWeighIns: return "needs weigh-ins"
+        case .needsCalories: return "needs calories"
         }
     }
 
@@ -491,23 +509,17 @@ struct DashboardView: View {
     }
 
     private var weightTrailing: some View {
-        let delta = weeklyWeightDelta
+        let delta = settings.weightUnit.fromPounds(trend.weeklyTrendChangeLb ?? 0)
         let arrow = delta < 0 ? "↓" : (delta > 0 ? "↑" : "·")
         let sign = delta == 0 ? "" : String(format: "%.1f", abs(delta))
         return HStack(spacing: 6) {
             Text("\(arrow) \(sign)")
                 .font(Theme.secondaryFont)
                 .foregroundStyle(delta < 0 ? Color.accentColor : Palette.inkSecondary)
-            Text("\(settings.smoothingDays)d")
+            Text("\(Trend.windowDays)d")
                 .font(Theme.secondaryFont)
                 .foregroundStyle(Palette.inkSecondary.opacity(0.6))
         }
-    }
-
-    private var weeklyWeightDelta: Double {
-        let smoothed = trend.smoothedWeights.compactMap { $0 }
-        guard smoothed.count >= 8 else { return 0 }
-        return smoothed.last! - smoothed[smoothed.count - 8]
     }
 
     private var macroSecondaryRow: some View {
@@ -546,8 +558,10 @@ struct DashboardView: View {
     }
 
     private var proteinTargetG: Int? {
-        guard let lb = today?.weightLb else { return nil }
-        let kg = lb * 0.453592
+        // Falls back to the trend weight, so the target does not vanish each morning
+        // until the day's weigh-in is logged.
+        guard let lb = today?.weightLb ?? trend.smoothedWeights.last ?? nil else { return nil }
+        let kg = WeightUnit.kg.fromPounds(lb)
         return Int((kg * settings.proteinPerKg).rounded())
     }
 
@@ -625,7 +639,7 @@ struct DashboardView: View {
                     .sectionLabel()
             }
             ZStack(alignment: .topLeading) {
-                Sparkline(values: trend.smoothedWeights, lineWidth: 1.4, fill: true)
+                Sparkline(values: visibleTrendWeights, lineWidth: 1.4, fill: true)
                     .frame(height: 70)
                 if let hi = smoothedHi, let lo = smoothedLo, hi != lo {
                     VStack(alignment: .leading) {
@@ -648,8 +662,8 @@ struct DashboardView: View {
         .padding(.bottom, 36)
     }
 
-    private var smoothedHi: Double? { trend.smoothedWeights.compactMap { $0 }.max() }
-    private var smoothedLo: Double? { trend.smoothedWeights.compactMap { $0 }.min() }
+    private var smoothedHi: Double? { visibleTrendWeights.compactMap { $0 }.max() }
+    private var smoothedLo: Double? { visibleTrendWeights.compactMap { $0 }.min() }
 
     private var weightRangeLabel: String {
         guard let lo = smoothedLo, let hi = smoothedHi else { return "" }
@@ -658,7 +672,9 @@ struct DashboardView: View {
 
     private var dailyGaps: [Int] {
         guard trend.estimatedTDEE != nil else { return Array(repeating: 0, count: snapshots.count) }
-        return snapshots.map { ($0.caloriesEaten ?? 0) - calorieTarget }
+        // A day with nothing logged draws no bar. Counting it as zero eaten would paint it
+        // as the largest deficit on the chart.
+        return snapshots.map { $0.caloriesEaten.map { $0 - calorieTarget } ?? 0 }
     }
 
     // MARK: - Maintenance hero
@@ -669,7 +685,7 @@ struct DashboardView: View {
                 Text("Maintenance")
                     .sectionLabel()
                 Spacer()
-                if trend.estimatedTDEE != nil { deltaPill }
+                if let delta = trend.tdeeDeltaFromLastWeek { deltaPill(delta) }
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.bottom, 8)
@@ -695,10 +711,16 @@ struct DashboardView: View {
     }
 
     private var maintenanceFooter: String {
-        if trend.isCalibrating {
-            return "Need \(trend.calibrationDaysRemaining) more weigh-ins to estimate your maintenance number."
+        switch trend.status {
+        case .needsWeighIns(let n):
+            return "Need \(n) more \(n == 1 ? "weigh-in" : "weigh-ins") to estimate your maintenance number."
+        case .needsRecentWeighIns:
+            return "Not enough weigh-ins in the last week to estimate your maintenance number."
+        case .needsCalories(let n):
+            return "Need \(n) more \(n == 1 ? "day" : "days") of logged calories this week to estimate your maintenance number."
+        case .ready:
+            return "Eaten calories adjusted by your \(settings.smoothingDays)-day weight trend."
         }
-        return "Eaten calories adjusted by your \(settings.smoothingDays)-day weight trend."
     }
 
     // The dial's needle reads the same "day's balance" as the cal-gap ledger above it —
@@ -712,21 +734,20 @@ struct DashboardView: View {
 
     private var dialAccessibilityLabel: String {
         guard let tdee = trend.estimatedTDEE else {
-            return "Maintenance calibrating, \(max(0, 8 - trend.calibrationDaysRemaining)) of 8 days"
+            return "Maintenance not available. \(maintenanceFooter)"
         }
         let gap = calorieGapToday
         let state = gap <= 0 ? "under" : "over"
-        return "Maintenance \(energyDisplay(tdee)) \(settings.energyUnit.label). Today \(abs(gap)) \(state) target."
+        return "Maintenance \(energyDisplay(tdee)) \(settings.energyUnit.label). Today \(energyDisplay(abs(gap))) \(state) target."
     }
 
-    private var deltaPill: some View {
-        let d = trend.tdeeDeltaFromLastWeek
+    private func deltaPill(_ d: Int) -> some View {
         let arrow = d < 0 ? "▼" : (d > 0 ? "▲" : "·")
         return HStack(spacing: 6) {
             Text(arrow)
                 .font(Theme.secondaryFont)
                 .foregroundStyle(Palette.inkSecondary)
-            Text("\(abs(d)) wk-over-wk")
+            Text("\(energyDisplay(abs(d))) wk-over-wk")
                 .font(Theme.secondaryFont)
                 .foregroundStyle(Palette.inkSecondary)
         }
@@ -742,11 +763,10 @@ struct DashboardView: View {
                     .font(Theme.labelFont)
                     .foregroundStyle(Palette.inkSecondary)
                 Spacer()
-                let p = trend.projected4WeekChangeLb
-                let sign = p < 0 ? "−" : "+"
-                Text(trend.estimatedTDEE != nil ? "\(sign)\(String(format: "%.1f", abs(p))) lb" : "—")
+                let p = trend.estimatedTDEE == nil ? nil : trend.projected4WeekChangeLb
+                Text(p.map { "\($0 < 0 ? "−" : "+")\(format(abs($0))) \(settings.weightUnit.label)" } ?? "—")
                     .font(.system(size: 19, weight: .regular, design: .serif).monospacedDigit())
-                    .foregroundStyle(p < 0 && trend.estimatedTDEE != nil ? Color.accentColor : Palette.ink)
+                    .foregroundStyle((p ?? 0) < 0 ? Color.accentColor : Palette.ink)
                 Text("@ pace")
                     .font(Theme.secondaryFont)
                     .foregroundStyle(Palette.inkSecondary.opacity(0.6))
@@ -764,10 +784,7 @@ struct DashboardView: View {
     }
 
     private func format(_ lb: Double) -> String {
-        switch settings.weightUnit {
-        case .lb: return String(format: "%.1f", lb)
-        case .kg: return String(format: "%.1f", lb * 0.453592)
-        }
+        String(format: "%.1f", settings.weightUnit.fromPounds(lb))
     }
 
     private func caloriesString(_ kcal: Int?) -> String {
@@ -776,10 +793,7 @@ struct DashboardView: View {
     }
 
     private func energyDisplay(_ kcal: Int) -> String {
-        switch settings.energyUnit {
-        case .kcal: return "\(kcal.formatted())"
-        case .kJ:   return "\(Int(Double(kcal) * 4.184).formatted())"
-        }
+        settings.energyUnit.fromKcal(kcal).formatted()
     }
 
     private var yesterdayCalories: Int? {
@@ -799,7 +813,7 @@ struct DashboardView: View {
         saveWeightAt(lb, date: last.date, original: last)
         showUndo("Weigh-in saved", original: original) { lb in
             Task { @MainActor in
-                if let lb { _ = lb; await applyWeightUndo(lb, date: last.date) }
+                if let lb { await applyWeightUndo(lb, date: last.date) }
                 else { await deleteWeightDirect(last.date) }
             }
         }
@@ -817,119 +831,89 @@ struct DashboardView: View {
         }
     }
 
-    private func saveWeightAt(_ lb: Double, date: Date, original: DailySnapshot) {
+    // `day` is the snapshot's bucket date. HealthStore picks the sample timestamp, so an
+    // entry reads back into the same day whatever the day-cutoff setting is.
+
+    private func saveWeightAt(_ lb: Double, date day: Date, original: DailySnapshot) {
         Haptics.confirm()
         if settings.demoMode {
-            updateDemo(date: date) { snap in
-                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: lb,
-                              caloriesEaten: snap.caloriesEaten, activeEnergyKcal: snap.activeEnergyKcal)
-            }
+            updateDemo(date: day) { $0.weightLb = lb }
         } else {
-            Task { await health.saveWeight(lb: lb, date: date) }
+            Task { await health.setWeight(lb: lb, on: day) }
         }
     }
 
-    private func saveCaloriesAt(_ kcal: Int, date: Date, original: DailySnapshot) {
+    private func saveCaloriesAt(_ kcal: Int, date day: Date, original: DailySnapshot) {
         Haptics.confirm()
         if settings.demoMode {
-            updateDemo(date: date) { snap in
-                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: snap.weightLb,
-                              caloriesEaten: kcal, activeEnergyKcal: snap.activeEnergyKcal)
-            }
+            updateDemo(date: day) { $0.caloriesEaten = kcal }
         } else {
-            Task { await health.saveCalories(kcal: kcal, date: date) }
+            Task { await health.setCalories(kcal: kcal, on: day) }
         }
     }
 
-    private func deleteWeightAt(_ date: Date, original: DailySnapshot) {
-        if settings.demoMode {
-            updateDemo(date: date) { snap in
-                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: nil,
-                              caloriesEaten: snap.caloriesEaten, activeEnergyKcal: snap.activeEnergyKcal)
-            }
-        } else {
-            Task { await health.deleteWeight(on: date) }
-        }
-    }
-
-    private func saveProteinAt(_ g: Double, date: Date, original: DailySnapshot) {
+    private func saveProteinAt(_ g: Double, date day: Date, original: DailySnapshot) {
         Haptics.confirm()
         if settings.demoMode {
-            updateDemo(date: date) { snap in
-                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: snap.weightLb,
-                              caloriesEaten: snap.caloriesEaten, activeEnergyKcal: snap.activeEnergyKcal,
-                              proteinG: g, fatG: snap.fatG, carbG: snap.carbG)
-            }
+            updateDemo(date: day) { $0.proteinG = g }
         } else {
-            Task { await health.saveProtein(g: g, date: date) }
+            Task { await health.setProtein(g: g, on: day) }
         }
     }
 
-    private func deleteProteinAt(_ date: Date, original: DailySnapshot) {
+    private func deleteWeightAt(_ day: Date, original: DailySnapshot) {
+        Task { await deleteWeightDirect(day) }
+    }
+
+    private func deleteCaloriesAt(_ day: Date, original: DailySnapshot) {
+        Task { await deleteCaloriesDirect(day) }
+    }
+
+    private func deleteProteinAt(_ day: Date, original: DailySnapshot) {
         if settings.demoMode {
-            updateDemo(date: date) { snap in
-                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: snap.weightLb,
-                              caloriesEaten: snap.caloriesEaten, activeEnergyKcal: snap.activeEnergyKcal,
-                              proteinG: nil, fatG: snap.fatG, carbG: snap.carbG)
-            }
+            updateDemo(date: day) { $0.proteinG = nil }
         } else {
-            Task { await health.deleteProtein(on: date) }
+            Task { await health.deleteProtein(on: day) }
         }
     }
 
-    private func deleteCaloriesAt(_ date: Date, original: DailySnapshot) {
-        if settings.demoMode {
-            updateDemo(date: date) { snap in
-                DailySnapshot(date: snap.date, steps: snap.steps, weightLb: snap.weightLb,
-                              caloriesEaten: nil, activeEnergyKcal: snap.activeEnergyKcal)
-            }
-        } else {
-            Task { await health.deleteCalories(on: date) }
-        }
-    }
-
-    private func updateDemo(date: Date, mutate: (DailySnapshot) -> DailySnapshot) {
+    /// Edits one demo day in place. Mutating a copy keeps the fields the edit does not touch.
+    private func updateDemo(date: Date, mutate: (inout DailySnapshot) -> Void) {
         let cal = Calendar.current
         guard let i = demoSnapshots.firstIndex(where: { cal.isDate($0.date, inSameDayAs: date) }) else { return }
-        demoSnapshots[i] = mutate(demoSnapshots[i])
+        mutate(&demoSnapshots[i])
         DemoStore.shared.save(demoSnapshots)
     }
 
-    private func applyWeightUndo(_ lb: Double, date: Date) async {
+    private func applyWeightUndo(_ lb: Double, date day: Date) async {
         if settings.demoMode {
-            updateDemo(date: date) { DailySnapshot(date: $0.date, steps: $0.steps, weightLb: lb,
-                                                   caloriesEaten: $0.caloriesEaten, activeEnergyKcal: $0.activeEnergyKcal) }
+            updateDemo(date: day) { $0.weightLb = lb }
         } else {
-            await health.deleteWeight(on: date)
-            await health.saveWeight(lb: lb, date: date)
+            await health.setWeight(lb: lb, on: day)
         }
     }
 
-    private func deleteWeightDirect(_ date: Date) async {
+    private func deleteWeightDirect(_ day: Date) async {
         if settings.demoMode {
-            updateDemo(date: date) { DailySnapshot(date: $0.date, steps: $0.steps, weightLb: nil,
-                                                   caloriesEaten: $0.caloriesEaten, activeEnergyKcal: $0.activeEnergyKcal) }
+            updateDemo(date: day) { $0.weightLb = nil }
         } else {
-            await health.deleteWeight(on: date)
+            await health.deleteWeight(on: day)
         }
     }
 
-    private func applyCaloriesUndo(_ kcal: Int, date: Date) async {
+    private func applyCaloriesUndo(_ kcal: Int, date day: Date) async {
         if settings.demoMode {
-            updateDemo(date: date) { DailySnapshot(date: $0.date, steps: $0.steps, weightLb: $0.weightLb,
-                                                   caloriesEaten: kcal, activeEnergyKcal: $0.activeEnergyKcal) }
+            updateDemo(date: day) { $0.caloriesEaten = kcal }
         } else {
-            await health.deleteCalories(on: date)
-            await health.saveCalories(kcal: kcal, date: date)
+            await health.setCalories(kcal: kcal, on: day)
         }
     }
 
-    private func deleteCaloriesDirect(_ date: Date) async {
+    private func deleteCaloriesDirect(_ day: Date) async {
         if settings.demoMode {
-            updateDemo(date: date) { DailySnapshot(date: $0.date, steps: $0.steps, weightLb: $0.weightLb,
-                                                   caloriesEaten: nil, activeEnergyKcal: $0.activeEnergyKcal) }
+            updateDemo(date: day) { $0.caloriesEaten = nil }
         } else {
-            await health.deleteCalories(on: date)
+            await health.deleteCalories(on: day)
         }
     }
 

@@ -3,7 +3,13 @@ import SwiftUI
 struct WeighInSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text: String = ""
+    var unit: WeightUnit = .lb
+    /// Receives the weight in pounds, whatever unit it was typed in.
     let onSubmit: (Double) -> Void
+
+    private var enteredPounds: Double? {
+        NumberEntry.decimal(text).flatMap { $0 > 0 ? unit.toPounds($0) : nil }
+    }
 
     var body: some View {
         ZStack {
@@ -13,7 +19,7 @@ struct WeighInSheet: View {
                     .sectionLabel()
                 ZStack {
                     ScalePlatform()
-                    TextField("178.4", text: $text)
+                    TextField(unit == .kg ? "80.9" : "178.4", text: $text)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.center)
                         .font(.system(size: 38, weight: .regular, design: .serif).monospacedDigit())
@@ -27,12 +33,12 @@ struct WeighInSheet: View {
                         .foregroundStyle(Palette.inkSecondary)
                     Spacer()
                     Button("Save") {
-                        if let v = Double(text) { Haptics.confirm(); onSubmit(v) }
+                        if let lb = enteredPounds { Haptics.confirm(); onSubmit(lb) }
                         dismiss()
                     }
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Double(text) == nil ? Palette.inkSecondary.opacity(0.5) : Palette.green)
-                    .disabled(Double(text) == nil)
+                    .foregroundStyle(enteredPounds == nil ? Palette.inkSecondary.opacity(0.5) : Palette.green)
+                    .disabled(enteredPounds == nil)
                 }
             }
             .foregroundStyle(Palette.ink)
@@ -46,22 +52,29 @@ struct CaloriesSheet: View {
     @State private var text: String
     let yesterdayCalories: Int?
     let avgLast7: Int?
+    let unit: EnergyUnit
+    /// Receives the day's total in kcal, whatever unit it was typed in.
     let onSubmit: (Int) -> Void
 
-    init(current: Int, yesterdayCalories: Int? = nil, avgLast7: Int? = nil, onSubmit: @escaping (Int) -> Void) {
-        self._text = State(initialValue: current > 0 ? "\(current)" : "")
-        self.yesterdayCalories = yesterdayCalories
-        self.avgLast7 = avgLast7
+    /// `current`, `yesterdayCalories` and `avgLast7` are kcal. The field and chips show `unit`.
+    init(current: Int, yesterdayCalories: Int? = nil, avgLast7: Int? = nil, unit: EnergyUnit = .kcal,
+         onSubmit: @escaping (Int) -> Void) {
+        self._text = State(initialValue: current > 0 ? "\(unit.fromKcal(current))" : "")
+        self.yesterdayCalories = yesterdayCalories.map(unit.fromKcal)
+        self.avgLast7 = avgLast7.map(unit.fromKcal)
+        self.unit = unit
         self.onSubmit = onSubmit
     }
+
+    private var quickAddSteps: [Int] { unit == .kJ ? [500, 1000, 2000] : [100, 250, 500] }
 
     var body: some View {
         ZStack(alignment: .top) {
             SunWash()
             VStack(alignment: .leading, spacing: 16) {
-                Text("Calories eaten today")
+                Text(unit == .kJ ? "Energy eaten today, kJ" : "Calories eaten today")
                     .sectionLabel()
-                TextField("1940", text: $text)
+                TextField(unit == .kJ ? "8100" : "1940", text: $text)
                     .keyboardType(.numberPad)
                     .font(.system(size: 44, weight: .regular, design: .serif).monospacedDigit())
                     .foregroundStyle(Palette.brassInk)
@@ -72,7 +85,7 @@ struct CaloriesSheet: View {
                         .foregroundStyle(Palette.inkSecondary)
                     Spacer()
                     Button("Save") {
-                        if let v = Int(text) { Haptics.confirm(); onSubmit(v) }
+                        if let v = Int(text) { Haptics.confirm(); onSubmit(unit.toKcal(v)) }
                         dismiss()
                     }
                     .font(.system(size: 17, weight: .semibold))
@@ -98,7 +111,7 @@ struct CaloriesSheet: View {
                 if let avg = avgLast7, avg > 0 {
                     chip("Avg 7d \(avg)") { Haptics.soft(); text = "\(avg)" }
                 }
-                ForEach([100, 250, 500], id: \.self) { delta in
+                ForEach(quickAddSteps, id: \.self) { delta in
                     chip("+\(delta)") {
                         Haptics.soft()
                         let base = Int(text) ?? 0

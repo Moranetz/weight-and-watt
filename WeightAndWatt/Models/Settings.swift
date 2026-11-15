@@ -1,17 +1,5 @@
 import SwiftUI
 
-enum WeightUnit: String, CaseIterable, Identifiable, Codable {
-    case lb, kg
-    var id: String { rawValue }
-    var label: String { rawValue }
-}
-
-enum EnergyUnit: String, CaseIterable, Identifiable, Codable {
-    case kcal, kJ
-    var id: String { rawValue }
-    var label: String { rawValue }
-}
-
 enum TrendStyle: String, CaseIterable, Identifiable, Codable {
     case sparkline, bars, raw
     var id: String { rawValue }

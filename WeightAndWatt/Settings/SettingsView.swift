@@ -148,7 +148,7 @@ struct SettingsView: View {
                        dec: { settings.stepGoal = max(2000, settings.stepGoal - 500) })
             divider
             stepperRow(label: "Daily deficit",
-                       value: "\(settings.dailyDeficitTarget) \(settings.energyUnit.label)",
+                       value: "\(settings.energyUnit.fromKcal(settings.dailyDeficitTarget)) \(settings.energyUnit.label)",
                        inc: { settings.dailyDeficitTarget = min(1000, settings.dailyDeficitTarget + 50) },
                        dec: { settings.dailyDeficitTarget = max(0, settings.dailyDeficitTarget - 50) })
             divider

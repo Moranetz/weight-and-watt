@@ -25,7 +25,6 @@ struct WeightAndWattApp: App {
             .environmentObject(health)
             .tint(settings.accent.color)
             .task {
-                if let cached = DemoStore.shared.load() { _ = cached }
                 #if DEBUG
                 if DebugLaunch.isHealthEmptyOverride {
                     health.debugForceEmptyAuthorized()
@@ -52,8 +51,7 @@ struct WeightAndWattApp: App {
                     if settings.demoMode {
                         DemoStore.shared.appendCaloriesToToday(amount, settings: settings)
                     } else {
-                        let cur = (health.snapshots.last?.caloriesEaten ?? 0)
-                        await health.saveCalories(kcal: cur + amount)
+                        await health.addCalories(kcal: amount)
                     }
                     Haptics.confirm()
                 case .openWeighIn:

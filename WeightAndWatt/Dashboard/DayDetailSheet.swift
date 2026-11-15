@@ -50,7 +50,7 @@ struct DayDetailSheet: View {
                     Hairline().padding(.leading, Theme.gutter)
                     readOnlyRow("Steps", value: day.steps.map { "\($0.formatted())" } ?? "—")
                     Hairline().padding(.leading, Theme.gutter)
-                    readOnlyRow("Active", value: day.activeEnergyKcal.map { "\($0) kcal" } ?? "—")
+                    readOnlyRow("Active", value: day.activeEnergyKcal.map { "\(settings.energyUnit.fromKcal($0)) \(settings.energyUnit.label)" } ?? "—")
                     sourceFooter
                 }
             }
@@ -170,18 +170,12 @@ struct DayDetailSheet: View {
 
     private var originalWeightText: String {
         guard let lb = day.weightLb else { return "" }
-        switch settings.weightUnit {
-        case .lb: return String(format: "%.1f", lb)
-        case .kg: return String(format: "%.1f", lb * 0.453592)
-        }
+        return String(format: "%.1f", settings.weightUnit.fromPounds(lb))
     }
 
     private var originalCalorieText: String {
         guard let kcal = day.caloriesEaten else { return "" }
-        switch settings.energyUnit {
-        case .kcal: return "\(kcal)"
-        case .kJ:   return "\(Int(Double(kcal) * 4.184))"
-        }
+        return "\(settings.energyUnit.fromKcal(kcal))"
     }
 
     private var originalProteinText: String {
@@ -195,25 +189,19 @@ struct DayDetailSheet: View {
         || proteinText != originalProteinText
     }
 
+    // The callbacks receive the day itself. Where the entry is stamped inside that day is
+    // decided by whoever writes it, which knows the day-cutoff setting.
     private func save() {
         Haptics.confirm()
-        if weightText != originalWeightText, let v = Double(weightText) {
-            let lb: Double = settings.weightUnit == .kg ? v / 0.453592 : v
-            onSaveWeight(lb, anchorTime(for: day.date))
+        if weightText != originalWeightText, let v = NumberEntry.decimal(weightText), v > 0 {
+            onSaveWeight(settings.weightUnit.toPounds(v), day.date)
         }
         if calorieText != originalCalorieText, let v = Int(calorieText) {
-            let kcal: Int = settings.energyUnit == .kJ ? Int(Double(v) / 4.184) : v
-            onSaveCalories(kcal, anchorTime(for: day.date))
+            onSaveCalories(settings.energyUnit.toKcal(v), day.date)
         }
-        if proteinText != originalProteinText, let v = Double(proteinText), let onSaveProtein {
-            onSaveProtein(v, anchorTime(for: day.date))
+        if proteinText != originalProteinText, let v = NumberEntry.decimal(proteinText), let onSaveProtein {
+            onSaveProtein(v, day.date)
         }
         dismiss()
-    }
-
-    private func anchorTime(for date: Date) -> Date {
-        let cal = Calendar.current
-        let start = cal.startOfDay(for: date)
-        return cal.date(byAdding: .hour, value: 8, to: start) ?? start
     }
 }

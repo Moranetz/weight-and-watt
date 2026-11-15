@@ -1,14 +1,15 @@
 import Foundation
 
+/// One calendar day. Weight is stored in pounds and energy in kcal, whatever the UI displays.
 struct DailySnapshot: Identifiable, Hashable {
     let date: Date
-    let steps: Int?
-    let weightLb: Double?
-    let caloriesEaten: Int?
-    let activeEnergyKcal: Int?
-    let proteinG: Double?
-    let fatG: Double?
-    let carbG: Double?
+    var steps: Int?
+    var weightLb: Double?
+    var caloriesEaten: Int?
+    var activeEnergyKcal: Int?
+    var proteinG: Double?
+    var fatG: Double?
+    var carbG: Double?
 
     init(date: Date,
          steps: Int? = nil,

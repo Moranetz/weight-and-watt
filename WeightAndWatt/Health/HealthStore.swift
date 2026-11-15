@@ -13,7 +13,14 @@ final class HealthStore: ObservableObject {
     @Published var isLoading = false
     @Published var lastError: String?
 
+    /// Days of history loaded. The dashboard's longest chart is 90 days.
+    nonisolated static let historyDays = 90
+
     private let store = HKHealthStore()
+
+    /// Hour at which a new day starts, as set in Settings. Read here so that every refresh,
+    /// including the ones HealthKit triggers in the background, buckets days the same way.
+    private var cutoffHour: Int { UserDefaults.standard.integer(forKey: "dayCutoffHour") }
 
     private let stepType    = HKQuantityType(.stepCount)
     private let weightType  = HKQuantityType(.bodyMass)
@@ -73,11 +80,10 @@ final class HealthStore: ObservableObject {
     func seedDemoSamples() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         let cal = Calendar.current
-        let today = cal.startOfDay(for: Date())
         let mock = MockData.thirtyDays()
         var samples: [HKQuantitySample] = []
         for snap in mock {
-            let day = snap.date
+            let day = cal.entryDate(forBucket: snap.date, cutoffHour: cutoffHour)
             if let lb = snap.weightLb {
                 let q = HKQuantity(unit: .pound(), doubleValue: lb)
                 samples.append(HKQuantitySample(type: weightType, quantity: q, start: day, end: day))
@@ -92,10 +98,8 @@ final class HealthStore: ObservableObject {
             }
             if let steps = snap.steps {
                 let q = HKQuantity(unit: .count(), doubleValue: Double(steps))
-                let end = cal.date(byAdding: .hour, value: 23, to: day) ?? day
-                samples.append(HKQuantitySample(type: stepType, quantity: q, start: day, end: end))
+                samples.append(HKQuantitySample(type: stepType, quantity: q, start: day, end: day))
             }
-            _ = today
         }
         do {
             try await store.save(samples)
@@ -117,12 +121,13 @@ final class HealthStore: ObservableObject {
         }
     }
 
-    func refresh(days: Int = 30, cutoffHour: Int = 0) async {
+    func refresh(days: Int = HealthStore.historyDays) async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         isLoading = true
         defer { isLoading = false }
 
         let cal = Calendar.current
+        let cutoffHour = self.cutoffHour
         let endBucket = cal.dayBucket(for: Date(), cutoffHour: cutoffHour)
         guard let startBucket = cal.date(byAdding: .day, value: -(days - 1), to: endBucket) else { return }
         let queryStart = cal.date(byAdding: .hour, value: cutoffHour, to: startBucket) ?? startBucket
@@ -155,60 +160,94 @@ final class HealthStore: ObservableObject {
         snapshots = built
     }
 
-    func saveProtein(g: Double, date: Date = Date()) async {
-        let qty = HKQuantity(unit: .gram(), doubleValue: g)
-        let sample = HKQuantitySample(type: proteinType, quantity: qty, start: date, end: date)
-        do {
-            try await store.save(sample)
-            await refresh()
-        } catch {
-            lastError = error.localizedDescription
-        }
+    // MARK: - Writing
+
+    // HealthKit sums every dietary sample in a day and lets an app delete only the samples
+    // it wrote. The entry sheets edit a day's total. So setting a total means: remove what
+    // this app wrote for that day, see what other apps have logged, and write the difference.
+    // Saving the new total on top of the old one would count the day twice.
+
+    func setCalories(kcal: Int, on day: Date) async {
+        await setDailyTotal(Double(kcal), type: dietaryType, unit: .kilocalorie(), on: day) { $0.caloriesEaten.map(Double.init) }
     }
 
-    func deleteProtein(on day: Date) async {
-        await deleteSamples(of: proteinType, on: day)
+    func setProtein(g: Double, on day: Date) async {
+        await setDailyTotal(g, type: proteinType, unit: .gram(), on: day) { $0.proteinG }
     }
 
-    func saveWeight(lb: Double, date: Date = Date()) async {
-        let qty = HKQuantity(unit: .pound(), doubleValue: lb)
-        let sample = HKQuantitySample(type: weightType, quantity: qty, start: date, end: date)
-        do {
-            try await store.save(sample)
-            await refresh()
-        } catch {
-            lastError = error.localizedDescription
-        }
+    /// Adds to the current day's total, for the quick-add intent.
+    func addCalories(kcal: Int) async {
+        guard kcal > 0 else { return }
+        let now = Date()
+        await save(HKQuantitySample(type: dietaryType,
+                                    quantity: HKQuantity(unit: .kilocalorie(), doubleValue: Double(kcal)),
+                                    start: now, end: now))
     }
 
-    func saveCalories(kcal: Int, date: Date = Date()) async {
-        let qty = HKQuantity(unit: .kilocalorie(), doubleValue: Double(kcal))
-        let sample = HKQuantitySample(type: dietaryType, quantity: qty, start: date, end: date)
-        do {
-            try await store.save(sample)
-            await refresh()
-        } catch {
-            lastError = error.localizedDescription
-        }
+    /// Replaces this app's weigh-in for the day. The dashboard reads the earliest weigh-in of
+    /// a day, so an earlier reading from a scale or another app still takes precedence.
+    func setWeight(lb: Double, on day: Date) async {
+        await deleteOwnSamples(of: weightType, on: day)
+        let date = Calendar.current.entryDate(forBucket: day, cutoffHour: cutoffHour)
+        await save(HKQuantitySample(type: weightType,
+                                    quantity: HKQuantity(unit: .pound(), doubleValue: lb),
+                                    start: date, end: date))
     }
 
     func deleteWeight(on day: Date) async {
-        await deleteSamples(of: weightType, on: day)
-    }
-    func deleteCalories(on day: Date) async {
-        await deleteSamples(of: dietaryType, on: day)
+        if let error = await deleteOwnSamples(of: weightType, on: day) { lastError = error }
+        await refresh()
     }
 
-    private func deleteSamples(of type: HKQuantityType, on day: Date) async {
-        let cal = Calendar.current
-        let start = cal.startOfDay(for: day)
-        let end = cal.date(byAdding: .day, value: 1, to: start) ?? day
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+    func deleteCalories(on day: Date) async {
+        if let error = await deleteOwnSamples(of: dietaryType, on: day) { lastError = error }
+        await refresh()
+    }
+
+    func deleteProtein(on day: Date) async {
+        if let error = await deleteOwnSamples(of: proteinType, on: day) { lastError = error }
+        await refresh()
+    }
+
+    private func setDailyTotal(_ total: Double, type: HKQuantityType, unit: HKUnit, on day: Date,
+                               read: (DailySnapshot) -> Double?) async {
+        // If the delete fails, the old entry is still counted in the refreshed total below,
+        // so the difference written is still the right one.
+        await deleteOwnSamples(of: type, on: day)
+        await refresh()
+        let bucket = Calendar.current.startOfDay(for: day)
+        let fromOtherSources = snapshots.first { $0.date == bucket }.flatMap(read) ?? 0
+        let ours = total - fromOtherSources
+        guard ours > 0 else {
+            if ours < 0 {
+                lastError = "Other apps already logged more than that for this day. Lower it in the app that wrote it."
+            }
+            return
+        }
+        let date = Calendar.current.entryDate(forBucket: day, cutoffHour: cutoffHour)
+        await save(HKQuantitySample(type: type, quantity: HKQuantity(unit: unit, doubleValue: ours),
+                                    start: date, end: date))
+    }
+
+    private func save(_ sample: HKQuantitySample) async {
         do {
-            try await store.deleteObjects(of: type, predicate: predicate)
+            try await store.save(sample)
             await refresh()
         } catch {
             lastError = error.localizedDescription
+        }
+    }
+
+    /// Deletes the samples this app wrote in the day's bucket. Returns the error text on failure.
+    @discardableResult
+    private func deleteOwnSamples(of type: HKQuantityType, on day: Date) async -> String? {
+        let interval = Calendar.current.bucketInterval(for: day, cutoffHour: cutoffHour)
+        let predicate = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: .strictStartDate)
+        do {
+            try await store.deleteObjects(of: type, predicate: predicate)
+            return nil
+        } catch {
+            return error.localizedDescription
         }
     }
 
@@ -250,32 +289,6 @@ final class HealthStore: ObservableObject {
                     if let q = stats.sumQuantity() {
                         let bucket = cal.dayBucket(for: stats.startDate, cutoffHour: cutoffHour)
                         dict[bucket] = q.doubleValue(for: unit)
-                    }
-                }
-                cont.resume(returning: dict)
-            }
-            store.execute(query)
-        }
-    }
-
-    private func dailyLatest(quantity: HKQuantityType, unit: HKUnit, start: Date, end: Date) async -> [Date: Double] {
-        await withCheckedContinuation { cont in
-            let cal = Calendar.current
-            let interval = DateComponents(day: 1)
-            let anchor = cal.startOfDay(for: start)
-            let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
-            let query = HKStatisticsCollectionQuery(
-                quantityType: quantity,
-                quantitySamplePredicate: predicate,
-                options: .discreteAverage,
-                anchorDate: anchor,
-                intervalComponents: interval
-            )
-            query.initialResultsHandler = { _, results, _ in
-                var dict: [Date: Double] = [:]
-                results?.enumerateStatistics(from: start, to: end) { stats, _ in
-                    if let q = stats.averageQuantity() {
-                        dict[cal.startOfDay(for: stats.startDate)] = q.doubleValue(for: unit)
                     }
                 }
                 cont.resume(returning: dict)
