@@ -44,8 +44,8 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>NSHealthShareUsageDescription</key>
-    <string>Weight &amp; Watt reads your steps, weight, active energy, and dietary energy to compute your real maintenance calorie target. Nothing leaves your device.</string>
+    <string>Weight &amp; Watt reads your steps, weight, active energy, dietary energy, protein, fat and carbohydrates to compute your real maintenance calorie target. Nothing leaves your device.</string>
     <key>NSHealthUpdateUsageDescription</key>
-    <string>Weight &amp; Watt can write a daily weigh-in back to Apple Health when you log one in the app.</string>
+    <string>Weight &amp; Watt writes the weigh-ins, calories and protein you log in the app to Apple Health.</string>
 </dict>
 </plist>
