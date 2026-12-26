@@ -79,7 +79,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vacation mode")
                         .font(.system(size: 16, weight: .medium))
-                    Text(settings.paused ? "Maintenance recalc frozen, deficit warnings hidden" : "Active, TDEE updates daily")
+                    Text(settings.paused ? "Protein warning hidden. Your number still updates" : "Active, TDEE updates daily")
                         .font(.system(size: 13))
                         .foregroundStyle(Palette.inkSecondary)
                 }

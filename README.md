@@ -21,7 +21,7 @@ maintenance = average kcal eaten per day − (trend weight change in lb × 3500)
 
 Eat 2,000 kcal a day while the trend falls 0.7 lb in a week, and 350 kcal a day came out of body mass. Maintenance is 2,350.
 
-The details that keep the number honest live in [`WeightAndWatt/Core/Trend.swift`](WeightAndWatt/Core/Trend.swift):
+The rules behind the number are in [`WeightAndWatt/Core/Trend.swift`](WeightAndWatt/Core/Trend.swift):
 
 - The weight side is a trend. Days without a weigh-in are filled with a straight line between the weigh-ins on either side, then the series is exponentially smoothed. A salty dinner that adds four pounds overnight moves a 7-day trend by one.
 - The week is anchored on your latest weigh-in and pairs it with the seven days of food before it. Today's half-logged calories stay out of the average, so the number does not sag every morning and climb back by dinner.
@@ -81,7 +81,7 @@ scripts/                   App Store Connect registration and a pre-upload check
 
 - The watchOS app reads a file from an App Group container. App Groups do not sync between phone and watch, so the watch never receives data. It needs WatchConnectivity.
 - The widget and watch show pounds and kcal regardless of the unit setting.
-- The Pause switch in Settings shows a badge and hides the protein warning. It does not freeze the maintenance number, though its caption says it does.
+- Vacation mode shows a badge and hides the protein warning. It does not freeze the maintenance number.
 - The trend is seeded with your first weigh-in, so in the second and third week of use the estimate lags a real change in weight and sits closer to your intake than it should.
 - Health lets an app delete only what it wrote. If another app logged a day's food, you can raise that day's total here and cannot lower it.
 - Quick-add from the widget in demo mode does not show until the app is relaunched.
