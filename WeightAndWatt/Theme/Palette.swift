@@ -11,7 +11,7 @@ import SwiftUI
 ///
 /// Every value below is measured against the design-by-measurement floor (L >= 60 OR
 /// C* >= 14 for anything meant to read as ground/light; see
-/// ~/.claude/skills/design-by-measurement/scripts/measure.py) before being used at scale.
+/// the measuring script) before being used at scale.
 /// Dark values (ink, green, brassInk, brassDeep) are used only for text, lines, and small
 /// instrument parts — never as a fill large enough to drag the screen average down.
 enum Palette {
