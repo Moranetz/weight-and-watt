@@ -27,7 +27,7 @@ struct HistoryView: View {
                     VStack(spacing: 0) {
                         header
                         LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                            ForEach(grouped, id: \.weekStart) { group in
+                            ForEach(grouped) { group in
                                 Section {
                                     ForEach(group.days) { day in
                                         row(day)
@@ -38,11 +38,9 @@ struct HistoryView: View {
                                     }
                                 } header: {
                                     HStack {
-                                        Text(group.weekStart, format: .dateTime.month(.abbreviated).day())
+                                        Text("Week of \(group.weekStart, format: .dateTime.month(.abbreviated).day())")
                                             .sectionLabel()
                                         Spacer()
-                                        Text("Week of")
-                                            .sectionLabel()
                                     }
                                     .padding(.horizontal, Theme.gutter)
                                     .padding(.top, 24)
@@ -98,8 +96,11 @@ struct HistoryView: View {
         .padding(.top, 100)
     }
 
-    private struct Group {
+    private struct Group: Identifiable {
         let weekStart: Date
+        // Not the date itself: a day's ID is its date too, so a week and its first day looked
+        // like the same item and the list dropped that day.
+        var id: String { "week-\(weekStart.timeIntervalSinceReferenceDate)" }
         let days: [DailySnapshot]
     }
 
