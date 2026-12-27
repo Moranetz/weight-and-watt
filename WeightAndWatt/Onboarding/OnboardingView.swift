@@ -74,7 +74,7 @@ struct OnboardingView: View {
                 }
             }
             .buttonStyle(.plain)
-            Text("WHO recommends 7–10k.")
+            Text("Pick a number you can reach on most days.")
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.inkSecondary)
         }

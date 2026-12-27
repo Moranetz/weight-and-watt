@@ -58,7 +58,7 @@ To run on a phone against your own Health data, set your development team and a 
 swift test
 ```
 
-This runs 47 tests and needs no simulator. `Package.swift` exposes the Foundation-only `WeightAndWatt/Core` folder as a package for this purpose. The same test files also run inside the app's unit-test target (`Cmd-U` in Xcode).
+This runs 49 tests and needs no simulator. `Package.swift` exposes the Foundation-only `WeightAndWatt/Core` folder as a package for this purpose. The same test files also run inside the app's unit-test target (`Cmd-U` in Xcode).
 
 The tests cover:
 

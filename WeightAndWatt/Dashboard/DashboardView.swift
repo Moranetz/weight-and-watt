@@ -41,7 +41,7 @@ struct DashboardView: View {
 
     private var calorieTarget: Int {
         guard let tdee = trend.estimatedTDEE else { return 0 }
-        return tdee - settings.dailyDeficitTarget
+        return CalorieTarget.daily(maintenance: tdee, deficit: settings.dailyDeficitTarget)
     }
     private var calorieGapToday: Int { (today?.caloriesEaten ?? 0) - calorieTarget }
     private var showEmptyState: Bool {
@@ -373,6 +373,13 @@ struct DashboardView: View {
                     Text("\(energyDisplay(today?.caloriesEaten ?? 0)) / \(energyDisplay(calorieTarget))")
                         .font(Theme.secondaryFont)
                         .foregroundStyle(Palette.inkSecondary)
+                }
+                if let tdee = trend.estimatedTDEE,
+                   CalorieTarget.isHeld(maintenance: tdee, deficit: settings.dailyDeficitTarget) {
+                    Text("Target held at \(energyDisplay(CalorieTarget.minimum)) \(settings.energyUnit.label). Going lower is a doctor's call.")
+                        .font(Theme.secondaryFont)
+                        .foregroundStyle(Palette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 calibratingHero

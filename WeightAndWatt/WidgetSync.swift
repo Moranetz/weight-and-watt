@@ -17,7 +17,7 @@ enum WidgetSync {
         let trend = Trend.compute(snapshots, window: smoothing)
         let today = snapshots.last
         let tdee = trend.estimatedTDEE ?? 0
-        let target = max(tdee - deficitTarget, 0)
+        let target = CalorieTarget.daily(maintenance: tdee, deficit: deficitTarget)
         let eaten = today?.caloriesEaten ?? 0
         let calGap = eaten - target
         let stepsMet = (today?.steps ?? 0) >= stepGoal
