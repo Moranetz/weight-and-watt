@@ -2,7 +2,15 @@
 
 [![CI](https://github.com/Moranetz/weight-and-watt/actions/workflows/ci.yml/badge.svg)](https://github.com/Moranetz/weight-and-watt/actions/workflows/ci.yml)
 
-An iOS app that works out how many calories you burn per day from two things you already record: what you ate and what the scale said. It reads both from Apple Health. SwiftUI, HealthKit, no server, no account.
+A measurement can be wrong every day and still tell you what to do.
+
+Most calculators guess what you burn from your height, age and how active you say you are. This iPhone app uses your own week: what you ate, and which way the scale went. Eat 2,000 calories a day while losing 0.7 pounds, and you burned about 2,350.
+
+People forget food. If you leave out the same 300 calories every day, the app's answer comes out 300 too low. Your log is low by the same amount, so the gap between eating and burning is still right, and the gap is what decides your weight. Forgetting only on weekends is worse, because the error moves.
+
+A salty dinner can add pounds overnight, so it follows a trend. It also shows no number until eight days have a weigh-in, and goes blank again when you stop logging. The early weeks are its weak spot: the trend starts at your first weigh-in and lags behind a real change.
+
+It reads both from Apple Health, and there's no server or account.
 
 <p>
   <img src="docs/dashboard.png" width="300" alt="Dashboard: today's calorie gap against target, with steps, weigh-in, calories and protein">
@@ -13,7 +21,7 @@ Both screenshots are the app running in the iOS Simulator on its built-in demo d
 
 ## The number
 
-Calculators estimate maintenance from height, weight, age and an activity guess. This app measures it. Over a week, the calories you ate either went into body mass or were burned, so:
+Over a week, the calories you ate either went into body mass or were burned, so:
 
 ```
 maintenance = average kcal eaten per day − (trend weight change in lb × 3500) ÷ 7
@@ -23,7 +31,7 @@ Eat 2,000 kcal a day while the trend falls 0.7 lb in a week, and 350 kcal a day 
 
 The rules behind the number are in [`WeightAndWatt/Core/Trend.swift`](WeightAndWatt/Core/Trend.swift):
 
-- The weight side is a trend. Days without a weigh-in are filled with a straight line between the weigh-ins on either side, then the series is exponentially smoothed. A salty dinner that adds four pounds overnight moves a 7-day trend by one.
+- The weight side is a trend. Days without a weigh-in are filled with a straight line between the weigh-ins on either side, then the series is exponentially smoothed. Four pounds of water overnight moves a 7-day trend by one.
 - The week is anchored on your latest weigh-in and pairs it with the seven days of food before it. Today's half-logged calories stay out of the average, so the number does not sag every morning and climb back by dinner.
 - It says nothing until there are 8 days with a weigh-in. After that it goes quiet again if the latest weigh-in is more than a week old, if fewer than 4 of the last 8 days have one, or if fewer than 5 of the 7 days have calories logged. The screen says what it is waiting on.
 - The estimate uses your full history. The 7d, 30d and 90d buttons change the charts only.
