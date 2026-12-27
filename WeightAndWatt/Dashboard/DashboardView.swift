@@ -54,6 +54,7 @@ struct DashboardView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         header
+                        if settings.demoMode { sampleDataNote }
                         if showEmptyState {
                             emptyState
                         } else {
@@ -194,6 +195,25 @@ struct DashboardView: View {
         health.auth == .authorized
             ? "Health is connected. Log a weigh-in or a meal below, or wait for today's steps to sync."
             : "Weight & Watt reads your steps, weight, and dietary energy from Health to compute your real maintenance number."
+    }
+
+    /// Every number on the screen is made up in demo mode, so the screen has to say so.
+    private var sampleDataNote: some View {
+        HStack(spacing: 6) {
+            Text("Sample data, not yours.")
+                .foregroundStyle(Palette.inkSecondary)
+            Button("Use Apple Health") {
+                Haptics.tap()
+                settings.demoMode = false
+                Task { await health.requestAuthorization() }
+            }
+            .fontWeight(.semibold)
+            .foregroundStyle(Palette.ink)
+            Spacer()
+        }
+        .font(.system(size: 13))
+        .padding(.horizontal, Theme.gutter)
+        .padding(.bottom, 8)
     }
 
     private var emptyState: some View {
