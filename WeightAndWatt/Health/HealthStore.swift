@@ -10,6 +10,8 @@ final class HealthStore: ObservableObject {
 
     @Published var auth: AuthState = .unknown
     @Published var snapshots: [DailySnapshot] = []
+    /// Both weigh-ins and calories were turned off on Apple's sheet, so nothing logged here can be kept.
+    @Published private(set) var savingRefused = false
     @Published var isLoading = false
     @Published var lastError: String?
 
@@ -17,6 +19,7 @@ final class HealthStore: ObservableObject {
     nonisolated static let historyDays = 90
 
     private let store = HKHealthStore()
+    private var observing = false
 
     /// Hour at which a new day starts, as set in Settings. Read here so that every refresh,
     /// including the ones HealthKit triggers in the background, buckets days the same way.
@@ -52,6 +55,9 @@ final class HealthStore: ObservableObject {
         do {
             try await store.requestAuthorization(toShare: writeTypes, read: readTypes)
             auth = .authorized
+            // This call succeeds whatever was chosen on Apple's sheet. An app is never told that
+            // reading was refused, but it can ask whether it may write.
+            savingRefused = [weightType, dietaryType].allSatisfy { store.authorizationStatus(for: $0) == .sharingDenied }
             await refresh()
             startObserving()
         } catch {
@@ -110,7 +116,9 @@ final class HealthStore: ObservableObject {
     }
 
     func startObserving() {
-        guard auth == .authorized else { return }
+        // Asking for access again must not stack a second set of observers on the first.
+        guard auth == .authorized, !observing else { return }
+        observing = true
         for type in [stepType, weightType, dietaryType, activeType] {
             let q = HKObserverQuery(sampleType: type, predicate: nil) { [weak self] _, completion, _ in
                 Task { @MainActor in await self?.refresh() }

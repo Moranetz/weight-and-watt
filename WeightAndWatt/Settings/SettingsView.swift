@@ -402,7 +402,7 @@ struct SettingsView: View {
         case .requesting: return "Requesting…"
         case .authorized:
             let n = health.snapshots.compactMap { $0.weightLb }.count
-            return "Connected · \(n) weigh-ins"
+            return health.savingRefused ? "Can't save to Health · \(n) weigh-ins read" : "Connected · \(n) weigh-ins"
         case .denied: return "Denied. Enable in iOS Settings"
         case .unavailable: return "Not available on this device"
         }

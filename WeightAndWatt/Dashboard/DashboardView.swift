@@ -188,12 +188,16 @@ struct DashboardView: View {
     // "not connected." Saying "Connect Apple Health" next to a "Refresh" button once
     // access is already granted told a connected user to do something they'd already done.
     private var emptyStateHeading: String {
-        health.auth == .authorized ? "No entries yet" : "Connect Apple Health"
+        if health.auth == .authorized { return health.savingRefused ? "Nothing from Health" : "No entries yet" }
+        return "Connect Apple Health"
     }
 
     private var emptyStateBody: String {
-        health.auth == .authorized
-            ? "Health is connected. Log a weigh-in or a meal below, or wait for today's steps to sync."
+        if health.auth == .authorized && health.savingRefused {
+            return "Weight & Watt can't save to Health and isn't seeing any data there. To change that, open the Health app, tap your picture, then Apps, then Weight & Watt."
+        }
+        return health.auth == .authorized
+            ? "Log a weigh-in or a meal below, or wait for today's steps to sync."
             : "Weight & Watt reads your steps, weight, and dietary energy from Health to compute your real maintenance number."
     }
 
@@ -240,7 +244,7 @@ struct DashboardView: View {
                     .foregroundStyle(Palette.green)
             }
             .padding(.top, 4)
-            if health.auth == .authorized {
+            if health.auth == .authorized && !health.savingRefused {
                 // Connected but nothing logged yet had no way to log anything from this
                 // screen — the entry sheets already exist, they just weren't reachable here.
                 HStack(spacing: 12) {
@@ -273,7 +277,7 @@ struct DashboardView: View {
         switch health.auth {
         case .unknown: return "Connect Health"
         case .requesting: return "Requesting…"
-        case .authorized: return health.isLoading ? "Loading…" : "Refresh"
+        case .authorized: return health.isLoading ? "Loading…" : health.savingRefused ? "Check again" : "Refresh"
         case .denied: return "Open Settings"
         case .unavailable: return "Health unavailable"
         }
