@@ -116,7 +116,16 @@ struct CalGapBars: View {
             }
             .accessibilityElement()
             .accessibilityLabel(voSummary)
-            .accessibilityHint("Tap a bar to edit that day")
+            // A single bar can't be tapped with VoiceOver, so the last week is offered as actions.
+            .accessibilityActions {
+                if let onTap {
+                    ForEach(0..<min(7, gaps.count), id: \.self) { back in
+                        Button(back == 0 ? "Edit today" : back == 1 ? "Edit yesterday" : "Edit \(back) days ago") {
+                            onTap(gaps.count - 1 - back)
+                        }
+                    }
+                }
+            }
         }
     }
 }
