@@ -2,7 +2,8 @@ import AppKit
 import CoreText
 
 let size = 1024
-let url = URL(fileURLWithPath: "/Users/marion/Documents/weight-and-watt/WeightAndWatt/Assets.xcassets/AppIcon.appiconset/icon-1024.png")
+// Run from the project folder.
+let url = URL(fileURLWithPath: "WeightAndWatt/Assets.xcassets/AppIcon.appiconset/icon-1024.png")
 
 let bitmap = NSBitmapImageRep(
     bitmapDataPlanes: nil,
