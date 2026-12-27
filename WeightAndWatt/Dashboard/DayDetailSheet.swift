@@ -127,6 +127,7 @@ struct DayDetailSheet: View {
                         .frame(width: 32, height: 32)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Delete \(label.lowercased())")
             } else {
                 Color.clear.frame(width: 32, height: 32)
             }

@@ -894,10 +894,16 @@ struct DashboardView: View {
 
     private func deleteWeightAt(_ day: Date, original: DailySnapshot) {
         Task { await deleteWeightDirect(day) }
+        showUndo("Weigh-in deleted", original: original.weightLb) { lb in
+            Task { @MainActor in if let lb { await applyWeightUndo(lb, date: day) } }
+        }
     }
 
     private func deleteCaloriesAt(_ day: Date, original: DailySnapshot) {
         Task { await deleteCaloriesDirect(day) }
+        showUndoInt("Calories deleted", original: original.caloriesEaten) { kcal in
+            Task { @MainActor in if let kcal { await applyCaloriesUndo(kcal, date: day) } }
+        }
     }
 
     private func deleteProteinAt(_ day: Date, original: DailySnapshot) {
@@ -905,6 +911,9 @@ struct DashboardView: View {
             updateDemo(date: day) { $0.proteinG = nil }
         } else {
             Task { await health.deleteProtein(on: day) }
+        }
+        showUndo("Protein deleted", original: original.proteinG) { g in
+            if let g { saveProteinAt(g, date: day, original: original) }
         }
     }
 
