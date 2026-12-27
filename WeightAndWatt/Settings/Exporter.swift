@@ -5,6 +5,7 @@ enum Exporter {
         var rows = ["date,steps,weight_lb,calories_eaten,active_energy_kcal,protein_g,fat_g,carb_g"]
         let df = ISO8601DateFormatter()
         df.formatOptions = [.withFullDate]
+        df.timeZone = .current   // the default is UTC, which is the day before for anyone east of London
         for s in snapshots {
             let dateStr = df.string(from: s.date)
             let steps = s.steps.map(String.init) ?? ""
