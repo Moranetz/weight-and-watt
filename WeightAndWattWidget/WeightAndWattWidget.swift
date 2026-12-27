@@ -131,28 +131,6 @@ struct WeightAndWattWidgetEntryView: View {
     }
 }
 
-struct MiniSparkline: View {
-    let values: [Double]
-    var body: some View {
-        GeometryReader { geo in
-            guard let lo = values.min(), let hi = values.max(), hi > lo else {
-                return AnyView(EmptyView())
-            }
-            let stepX = geo.size.width / CGFloat(max(values.count - 1, 1))
-            let path = Path { p in
-                for (i, v) in values.enumerated() {
-                    let x = CGFloat(i) * stepX
-                    let norm = (v - lo) / (hi - lo)
-                    let y = geo.size.height - CGFloat(norm) * geo.size.height
-                    if i == 0 { p.move(to: CGPoint(x: x, y: y)) }
-                    else { p.addLine(to: CGPoint(x: x, y: y)) }
-                }
-            }
-            return AnyView(path.stroke(Color.primary.opacity(0.85), lineWidth: 1.2))
-        }
-    }
-}
-
 @main
 struct WeightAndWattWidget: Widget {
     let kind = "WeightAndWattWidget"
