@@ -117,13 +117,14 @@ struct DashboardView: View {
                 onSaveCalories: { kcal, date in saveCaloriesAt(kcal, date: date, original: day) },
                 onDeleteWeight: { date in deleteWeightAt(date, original: day) },
                 onDeleteCalories: { date in deleteCaloriesAt(date, original: day) },
+                checkWeight: { weighInQuestion($0, on: day.date) },
                 onSaveProtein: { g, date in saveProteinAt(g, date: date, original: day) },
                 onDeleteProtein: { date in deleteProteinAt(date, original: day) }
             )
             .environmentObject(settings)
         }
         .sheet(isPresented: $showingWeighIn) {
-            WeighInSheet(unit: settings.weightUnit) { newWeight in logWeight(newWeight) }
+            WeighInSheet(unit: settings.weightUnit, check: { weighInQuestion($0, on: allSnapshots.last?.date ?? Date()) }) { newWeight in logWeight(newWeight) }
                 .presentationDetents([.height(280)])
         }
         .sheet(isPresented: $showingCalories) {
@@ -370,14 +371,20 @@ struct DashboardView: View {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
                     Text(signed)
                         .font(.system(size: 56, weight: .light, design: .serif).monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(inDeficit ? Color.accentColor : Palette.ink)
                         .accessibilityLabel("\(energyDisplay(absGap)) \(settings.energyUnit.label) \(inDeficit ? "under" : "over") target")
                     Text(inDeficit ? "under" : "over")
                         .font(Theme.secondaryFont)
+                        .lineLimit(1)
+                        .fixedSize()
                         .foregroundStyle(Palette.inkSecondary)
                     Spacer()
                     Text("\(energyDisplay(today?.caloriesEaten ?? 0)) / \(energyDisplay(calorieTarget))")
                         .font(Theme.secondaryFont)
+                        .lineLimit(1)
+                        .fixedSize()
                         .foregroundStyle(Palette.inkSecondary)
                 }
                 if let tdee = trend.estimatedTDEE,
@@ -838,6 +845,10 @@ struct DashboardView: View {
         let recent = allSnapshots.suffix(7).compactMap { $0.caloriesEaten }
         guard !recent.isEmpty else { return nil }
         return recent.reduce(0, +) / recent.count
+    }
+
+    private func weighInQuestion(_ lb: Double, on day: Date) -> String? {
+        WeighInCheck.question(lb, on: day, in: allSnapshots, unit: settings.weightUnit)
     }
 
     private func logWeight(_ lb: Double) {

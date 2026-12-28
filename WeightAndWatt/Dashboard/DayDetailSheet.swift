@@ -10,12 +10,15 @@ struct DayDetailSheet: View {
     let onSaveCalories: (Int, Date) -> Void
     let onDeleteWeight: (Date) -> Void
     let onDeleteCalories: (Date) -> Void
+    /// A question to ask before saving, when the weight looks like a typo.
+    var checkWeight: (Double) -> String? = { _ in nil }
     var onSaveProtein: ((Double, Date) -> Void)? = nil
     var onDeleteProtein: ((Date) -> Void)? = nil
 
     @State private var weightText: String = ""
     @State private var calorieText: String = ""
     @State private var proteinText: String = ""
+    @State private var question: String?
     @FocusState private var focused: Field?
 
     enum Field { case weight, calories, protein }
@@ -65,7 +68,9 @@ struct DayDetailSheet: View {
                         .foregroundStyle(Palette.inkSecondary)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save") { save() }
+                    Button("Save") {
+                        if let lb = newWeight, let ask = checkWeight(lb) { question = ask } else { save() }
+                    }
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(isDirty ? Palette.green : Palette.inkSecondary.opacity(0.5))
                         .disabled(!isDirty)
@@ -77,6 +82,7 @@ struct DayDetailSheet: View {
             calorieText = originalCalorieText
             proteinText = originalProteinText
         }
+        .weighInQuestion($question) { save() }
         .presentationDetents([.medium, .large])
     }
 
@@ -190,13 +196,17 @@ struct DayDetailSheet: View {
         || proteinText != originalProteinText
     }
 
+    /// The typed weight in pounds, when it was changed.
+    private var newWeight: Double? {
+        guard weightText != originalWeightText, let v = NumberEntry.decimal(weightText), v > 0 else { return nil }
+        return settings.weightUnit.toPounds(v)
+    }
+
     // The callbacks receive the day itself. Where the entry is stamped inside that day is
     // decided by whoever writes it, which knows the day-cutoff setting.
     private func save() {
         Haptics.confirm()
-        if weightText != originalWeightText, let v = NumberEntry.decimal(weightText), v > 0 {
-            onSaveWeight(settings.weightUnit.toPounds(v), day.date)
-        }
+        if let lb = newWeight { onSaveWeight(lb, day.date) }
         if calorieText != originalCalorieText, let v = Int(calorieText) {
             onSaveCalories(settings.energyUnit.toKcal(v), day.date)
         }

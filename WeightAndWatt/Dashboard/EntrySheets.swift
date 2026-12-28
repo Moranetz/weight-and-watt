@@ -3,7 +3,11 @@ import SwiftUI
 struct WeighInSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text: String = ""
+    @State private var question: String?
+    @FocusState private var typing: Bool
     var unit: WeightUnit = .lb
+    /// A question to ask before saving, when the weight looks like a typo.
+    var check: (Double) -> String? = { _ in nil }
     /// Receives the weight in pounds, whatever unit it was typed in.
     let onSubmit: (Double) -> Void
 
@@ -22,6 +26,7 @@ struct WeighInSheet: View {
                     TextField(unit == .kg ? "80.9" : "178.4", text: $text)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.center)
+                        .focused($typing)
                         .font(.system(size: 38, weight: .regular, design: .serif).monospacedDigit())
                         .foregroundStyle(Palette.ink)
                 }
@@ -33,8 +38,8 @@ struct WeighInSheet: View {
                         .foregroundStyle(Palette.inkSecondary)
                     Spacer()
                     Button("Save") {
-                        if let lb = enteredPounds { Haptics.confirm(); onSubmit(lb) }
-                        dismiss()
+                        guard let lb = enteredPounds else { return }
+                        if let ask = check(lb) { question = ask } else { submit(lb) }
                     }
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(enteredPounds == nil ? Palette.inkSecondary.opacity(0.5) : Palette.green)
@@ -44,6 +49,25 @@ struct WeighInSheet: View {
             .foregroundStyle(Palette.ink)
             .padding(20)
         }
+        .onAppear { typing = true }
+        .weighInQuestion($question) { if let lb = enteredPounds { submit(lb) } }
+    }
+
+    private func submit(_ lb: Double) {
+        Haptics.confirm()
+        onSubmit(lb)
+        dismiss()
+    }
+}
+
+extension View {
+    func weighInQuestion(_ question: Binding<String?>, save: @escaping () -> Void) -> some View {
+        alert("Is that weight right?",
+              isPresented: Binding(get: { question.wrappedValue != nil }, set: { if !$0 { question.wrappedValue = nil } }),
+              presenting: question.wrappedValue) { _ in
+            Button("Save it", action: save)
+            Button("Fix it", role: .cancel) {}
+        } message: { Text($0) }
     }
 }
 

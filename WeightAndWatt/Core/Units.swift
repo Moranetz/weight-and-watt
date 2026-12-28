@@ -42,3 +42,28 @@ enum NumberEntry {
         return value
     }
 }
+
+/// Catches a slipped digit before it is saved. One weigh-in typed 30 lb low can add thousands of
+/// calories to the day's target, because the trend reads it as weight already lost.
+enum WeighInCheck {
+    /// The nearest weigh-in on any other day. A day's own reading is left out, so correcting a
+    /// typo isn't measured against the typo.
+    static func nearest(to day: Date, in snapshots: [DailySnapshot]) -> (lb: Double, days: Int)? {
+        let calendar = Calendar.current
+        return snapshots.compactMap { s -> (lb: Double, days: Int)? in
+            guard let lb = s.weightLb, !calendar.isDate(s.date, inSameDayAs: day) else { return nil }
+            return (lb, abs(calendar.dateComponents([.day], from: s.date, to: day).day ?? 0))
+        }.min { $0.days < $1.days }
+    }
+
+    /// What to ask when a weight is further from the nearest one than a body is likely to go:
+    /// 4%, plus 0.3% for each day between them. Nil when it looks ordinary, or is the first.
+    static func question(_ lb: Double, on day: Date, in snapshots: [DailySnapshot], unit: WeightUnit) -> String? {
+        guard let last = nearest(to: day, in: snapshots), last.lb > 0 else { return nil }
+        let allowed = last.lb * (0.04 + 0.003 * Double(last.days))
+        guard abs(lb - last.lb) > allowed else { return nil }
+        let gap = String(format: "%.1f", unit.fromPounds(abs(lb - last.lb)))
+        let when = last.days == 1 ? "1 day away" : "\(last.days) days away"
+        return "That's \(gap) \(unit.label) \(lb < last.lb ? "less" : "more") than your nearest weigh-in, \(when)."
+    }
+}

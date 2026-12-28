@@ -51,4 +51,17 @@ final class UnitsTests: XCTestCase {
         XCTAssertEqual(s.carbG, 200)
         XCTAssertEqual(s.steps, 9000)
     }
+
+    func testASlippedDigitIsQuestionedAndAnOrdinaryDayIsNot() {
+        let start = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_780_000_000))
+        func day(_ n: Int) -> Date { Calendar.current.date(byAdding: .day, value: n, to: start)! }
+        let days = [DailySnapshot(date: day(0), weightLb: 181), DailySnapshot(date: day(1), weightLb: 180.2), DailySnapshot(date: day(2), weightLb: 150)]
+        let ask = { (lb: Double, n: Int, unit: WeightUnit) in WeighInCheck.question(lb, on: day(n), in: Array(days.prefix(2)), unit: unit) }
+        XCTAssertEqual(ask(150, 2, .lb), "That's 30.2 lb less than your nearest weigh-in, 1 day away.")
+        XCTAssertEqual(ask(WeightUnit.kg.toPounds(180.2), 2, .kg)?.contains("kg more"), true, "pounds typed into a kg field")
+        for lb in [175.0, 178, 180.2, 184, 187] { XCTAssertNil(ask(lb, 2, .lb)) }
+        XCTAssertNil(ask(158, 41, .lb), "after forty days away, 22 lb is possible")
+        XCTAssertNil(WeighInCheck.question(180, on: day(2), in: days, unit: .lb), "correcting a typo isn't measured against it")
+        XCTAssertNil(WeighInCheck.question(180, on: day(0), in: [], unit: .lb))
+    }
 }
