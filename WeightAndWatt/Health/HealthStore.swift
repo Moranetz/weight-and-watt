@@ -85,6 +85,8 @@ final class HealthStore: ObservableObject {
         #endif
     }
 
+    #if DEBUG
+    /// Test builds only: made-up numbers have no place in someone's real Health record.
     func seedDemoSamples() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         let cal = Calendar.current
@@ -116,6 +118,7 @@ final class HealthStore: ObservableObject {
             lastError = "Seed failed: \(error.localizedDescription)"
         }
     }
+    #endif
 
     func startObserving() {
         // Asking for access again must not stack a second set of observers on the first.

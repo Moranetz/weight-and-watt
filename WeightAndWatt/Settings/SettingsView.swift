@@ -311,6 +311,7 @@ struct SettingsView: View {
                 }
             }
             .frame(height: 48)
+            #if DEBUG
             divider
             HStack {
                 Text("Seed Health with demo data")
@@ -324,6 +325,7 @@ struct SettingsView: View {
                 .disabled(health.auth != .authorized)
             }
             .frame(height: 48)
+            #endif
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 14)
