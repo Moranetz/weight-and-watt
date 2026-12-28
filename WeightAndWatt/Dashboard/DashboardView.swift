@@ -163,7 +163,7 @@ struct DashboardView: View {
     }
 
     #if DEBUG
-    /// Fleet-loop capture only: opens the sheet named by `-wwShowSheet` so a capture
+    /// For screenshots: opens the sheet named by `-wwShowSheet` so a capture
     /// script can reach every main sheet without tapping through the app.
     private func presentDebugSheetIfRequested() {
         switch DebugLaunch.sheetToShow {

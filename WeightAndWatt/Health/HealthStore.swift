@@ -67,7 +67,7 @@ final class HealthStore: ObservableObject {
     }
 
     #if DEBUG
-    /// Fleet-loop capture only: shows the real "connected, zero entries yet" day-one
+    /// For screenshots: shows the real "connected, zero entries yet" day-one
     /// state without a live HealthKit permission prompt blocking the screenshot.
     func debugForceEmptyAuthorized() {
         auth = .authorized

@@ -1,19 +1,10 @@
 import SwiftUI
 
-/// THE KITCHEN SCALE IN MORNING LIGHT.
+/// A kitchen scale in morning light: warm paper lit from the upper left, a brass dial for the
+/// "watt" and a scale platform for the "weight".
 ///
-/// Round 77's capture (fleet-loop/captures/weight-and-watt/dayone-*.png) measured every
-/// screen white with sage ink — L 82–98, C* 0.0–0.9, bar_audit 2.00/4 failing saturation
-/// and chrome load on all 8 screens as one architectural defect. This is the replacement
-/// world: a warm paper ground lit from the upper left, read by a drawn brass dial (the
-/// "watt" meter) and a drawn scale platform (the "weight"). The app's own name is the
-/// metaphor; this file just gives it a surface.
-///
-/// Every value below is measured against the design-by-measurement floor (L >= 60 OR
-/// C* >= 14 for anything meant to read as ground/light; see
-/// the measuring script) before being used at scale.
-/// Dark values (ink, green, brassInk, brassDeep) are used only for text, lines, and small
-/// instrument parts — never as a fill large enough to drag the screen average down.
+/// Lightness (L) and chroma (C*) are noted beside each color. Dark values are for text, lines and
+/// small parts of the instrument, never for large areas.
 enum Palette {
     // MARK: Ground — warm cream paper, never white. #ECD5A6, L 86.1 / C* 26.2.
     static let paper      = Color(red: 0.925, green: 0.835, blue: 0.651)
@@ -42,10 +33,7 @@ enum Palette {
     static let brassMid   = Color(red: 0.780, green: 0.604, blue: 0.294) // #C79A4B L 66.3 C* 47.7
     static let brassDeep  = Color(red: 0.549, green: 0.392, blue: 0.137) // #8C6423 L 45.4 C* 42.6
     static let brassInk   = Color(red: 0.361, green: 0.247, blue: 0.078) // #5C3F14 L 29.1 C*
-    /// The warning ink. Fleet round 114 (2026-09-05): this world had no red at all, so a refused
-    /// permission had no voice available to it. A rust in the paper world's own warm family,
-    /// hue 16 at lightness 18, which measures APCA Lc 76.4 on the paper against the plain ink's
-    /// 73.7, so it is the most legible thing on the page as well as the only red.
+    /// For warnings. The only red, in the same warm family as the paper.
     static let rustInk    = Color(red: 0.325, green: 0.114, blue: 0.035) // #531D09 Lc 76.4 on paper 31.3
 
     // MARK: Green — sage deepened to a real, saturated colour. Field + ink pair.

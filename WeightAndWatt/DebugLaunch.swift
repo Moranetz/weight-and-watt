@@ -1,7 +1,7 @@
 #if DEBUG
 import Foundation
 
-/// Launch-argument bootstrap for fleet-loop capture rounds and local QA only.
+/// Launch-argument options for taking screenshots and testing.
 /// Compiled out of every Release build by the `#if DEBUG` around this whole file.
 /// Lets a capture script reach onboarding-complete states and every main sheet
 /// without tapping through the app by hand.

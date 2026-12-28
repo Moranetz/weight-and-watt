@@ -5,8 +5,7 @@ enum Reminders {
     static let id = "weightAndWatt.weighIn.daily"
 
     /// Returns false when the reminder could not be scheduled because notifications are off.
-    /// Fleet round 114 (2026-09-05): this returned quietly, so the switch stayed on and the hour
-    /// stepper appeared beneath it, describing a daily weigh-in reminder that could never fire.
+    /// Settings uses this to turn the switch back off and say why.
     @discardableResult
     static func apply(enabled: Bool, hour: Int) async -> Bool {
         let center = UNUserNotificationCenter.current()
