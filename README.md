@@ -2,8 +2,6 @@
 
 [![CI](https://github.com/Moranetz/weight-and-watt/actions/workflows/ci.yml/badge.svg)](https://github.com/Moranetz/weight-and-watt/actions/workflows/ci.yml)
 
-A measurement can be wrong every day and still tell you what to do.
-
 Most calculators guess what you burn from your height, age and how active you say you are. This iPhone app uses your own week: what you ate, and which way the scale went. Eat 2,000 calories a day while losing 0.7 pounds, and you burned about 2,350.
 
 People forget food. If you leave out the same 300 calories every day, the app's answer comes out 300 too low. Your log is low by the same amount, so the gap between eating and burning is still right, and the gap is what decides your weight. Forgetting only on weekends is worse, because the error moves.
