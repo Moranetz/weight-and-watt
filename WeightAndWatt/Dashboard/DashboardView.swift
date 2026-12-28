@@ -87,7 +87,9 @@ struct DashboardView: View {
                             onRetry: { Task { await health.refresh() } },
                             onDismiss: { health.lastError = nil })
             } else if let undo = undoAction {
-                UndoBanner(action: undo, onDismiss: { undoAction = nil })
+                // Each entry gets its own five seconds. An older banner's timer can't close a newer one.
+                UndoBanner(action: undo, onDismiss: { if undoAction?.id == undo.id { undoAction = nil } })
+                    .id(undo.id)
             }
         }
         .background(SunWash())
