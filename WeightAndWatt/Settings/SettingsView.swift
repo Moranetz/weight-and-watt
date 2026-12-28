@@ -304,8 +304,8 @@ struct SettingsView: View {
                 Text("Export CSV")
                     .font(Theme.labelFont)
                 Spacer()
-                ShareLink(item: Exporter.csv(settings.demoMode ? (DemoStore.shared.load() ?? MockData.ninetyDays()) : health.snapshots),
-                          preview: SharePreview("weight-and-watt.csv")) {
+                ShareLink(item: Exporter.csv(settings.demoMode ? (DemoStore.shared.load() ?? MockData.ninetyDays()) : health.snapshots, sample: settings.demoMode),
+                          preview: SharePreview(Exporter.name(sample: settings.demoMode))) {
                     Text("Share")
                         .font(.system(size: 14, weight: .medium))
                 }

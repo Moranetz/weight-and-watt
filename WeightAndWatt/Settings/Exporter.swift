@@ -1,7 +1,8 @@
 import Foundation
 
 enum Exporter {
-    static func csv(_ snapshots: [DailySnapshot]) -> URL {
+    /// `sample` marks the made-up demo days in the file's name, so they can't be taken for a real record.
+    static func csv(_ snapshots: [DailySnapshot], sample: Bool = false) -> URL {
         var rows = ["date,steps,weight_lb,calories_eaten,active_energy_kcal,protein_g,fat_g,carb_g"]
         let df = ISO8601DateFormatter()
         df.formatOptions = [.withFullDate]
@@ -17,8 +18,10 @@ enum Exporter {
             let cb = s.carbG.map { String(format: "%.1f", $0) } ?? ""
             rows.append("\(dateStr),\(steps),\(w),\(c),\(a),\(p),\(f),\(cb)")
         }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("weight-and-watt.csv")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name(sample: sample))
         try? rows.joined(separator: "\n").data(using: .utf8)?.write(to: url, options: .atomic)
         return url
     }
+
+    static func name(sample: Bool) -> String { sample ? "weight-and-watt-sample-data.csv" : "weight-and-watt.csv" }
 }
