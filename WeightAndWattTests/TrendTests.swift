@@ -215,6 +215,24 @@ final class TrendTests: XCTestCase {
         XCTAssertEqual(t.status, .needsCalories(1))
     }
 
+    /// Food logged every day since the last weigh-in and none before it. More food can't help.
+    func testFoodLoggedAfterTheLastWeighInAsksForAWeighIn() {
+        var weights = steady(30), kcal: [Int?] = Array(repeating: nil, count: 30)
+        for i in 27..<30 { weights[i] = nil }          // last weigh-in three days ago
+        for i in 24..<30 { kcal[i] = 2000 }
+        XCTAssertEqual(Trend.compute(days(weights: weights, kcal: kcal), window: 7).status, .needsNewWeighIn)
+        weights[29] = 180
+        XCTAssertEqual(Trend.compute(days(weights: weights, kcal: kcal), window: 7).status, .ready, "the weigh-in it asked for must be enough")
+    }
+
+    /// The same, but one weigh-in wouldn't leave four in the window, so it mustn't promise that.
+    func testOneWeighInIsNotPromisedWhenItWouldNotBeEnough() {
+        var weights = steady(30), kcal: [Int?] = Array(repeating: nil, count: 30)
+        for i in 24..<30 { weights[i] = nil }
+        for i in 23..<30 { kcal[i] = 2000 }
+        XCTAssertEqual(Trend.compute(days(weights: weights, kcal: kcal), window: 7).status, .needsRecentWeighIns)
+    }
+
     func testNeverLoggingFood() {
         let t = Trend.compute(days(weights: steady(30), kcal: Array(repeating: nil, count: 30)), window: 7)
         XCTAssertEqual(t.status, .needsCalories(5))

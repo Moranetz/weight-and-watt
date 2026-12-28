@@ -10,6 +10,9 @@ enum TrendStatus: Equatable {
     /// The weight trend is known, but too few days in the window have calories logged.
     /// Carries how many more logged days are needed.
     case needsCalories(Int)
+    /// Enough days are logged, but some of them come after the latest weigh-in, and the estimate
+    /// can only use the days before one.
+    case needsNewWeighIn
     case ready
 }
 
@@ -92,6 +95,13 @@ enum Trend {
         }
 
         guard let tdee = estimate(snapshots, smoothed, endingAt: anchor) else {
+            // Logging more food can't help here: these days only count once there is a weigh-in after them.
+            if age > 0, loggedCalories(snapshots, endingAt: snapshots.count - 1).count >= requiredLoggedDays {
+                // One weigh-in today is only a fair ask if it would leave enough of them in the window.
+                let today = snapshots.count - 1
+                let after = weighInIndices.filter { $0 >= today - windowDays }.count + 1
+                return result(after >= requiredWeighInsInWindow ? .needsNewWeighIn : .needsRecentWeighIns, weekly: weekly)
+            }
             let logged = loggedCalories(snapshots, endingAt: anchor).count
             return result(.needsCalories(max(1, requiredLoggedDays - logged)), weekly: weekly)
         }

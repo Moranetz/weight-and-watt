@@ -448,6 +448,7 @@ struct DashboardView: View {
         switch trend.status {
         case .needsWeighIns, .ready: return "calibrating"
         case .needsRecentWeighIns: return "needs weigh-ins"
+        case .needsNewWeighIn: return "needs a weigh-in"
         case .needsCalories: return "needs calories"
         }
     }
@@ -755,7 +756,9 @@ struct DashboardView: View {
         case .needsWeighIns(let n):
             return "Need \(n) more \(n == 1 ? "weigh-in" : "weigh-ins") to estimate your maintenance number."
         case .needsRecentWeighIns:
-            return "Not enough weigh-ins in the last week to estimate your maintenance number."
+            return "Not enough recent weigh-ins to estimate your maintenance number. It takes \(Trend.requiredWeighInsInWindow) within eight days, the latest from the past week."
+        case .needsNewWeighIn:
+            return "Weigh in to get your maintenance number. It only counts food logged before your latest weigh-in."
         case .needsCalories(let n):
             return "Need \(n) more \(n == 1 ? "day" : "days") of logged calories this week to estimate your maintenance number."
         case .ready:
