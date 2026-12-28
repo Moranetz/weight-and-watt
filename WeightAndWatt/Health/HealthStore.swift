@@ -14,6 +14,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var savingRefused = false
     @Published var isLoading = false
     @Published var lastError: String?
+    /// False when the last edit left the day's number where it was, so there is nothing to undo.
+    private(set) var lastEditTook = true
 
     /// Days of history loaded. The dashboard's longest chart is 90 days.
     nonisolated static let historyDays = 90
@@ -197,24 +199,50 @@ final class HealthStore: ObservableObject {
     func setWeight(lb: Double, on day: Date) async {
         await deleteOwnSamples(of: weightType, on: day)
         let date = Calendar.current.entryDate(forBucket: day, cutoffHour: cutoffHour)
-        await save(HKQuantitySample(type: weightType,
-                                    quantity: HKQuantity(unit: .pound(), doubleValue: lb),
-                                    start: date, end: date))
+        guard await save(HKQuantitySample(type: weightType,
+                                          quantity: HKQuantity(unit: .pound(), doubleValue: lb),
+                                          start: date, end: date)) else { return }
+        if let shown = snapshot(day)?.weightLb, abs(shown - lb) > 0.05 {
+            report("saved, but an earlier weigh-in from another app or scale is the one used for this day. Change it in the app that wrote it.", took: false)
+        }
     }
 
     func deleteWeight(on day: Date) async {
-        if let error = await deleteOwnSamples(of: weightType, on: day) { lastError = error }
-        await refresh()
+        await delete(weightType, on: day) { $0.weightLb }
     }
 
     func deleteCalories(on day: Date) async {
-        if let error = await deleteOwnSamples(of: dietaryType, on: day) { lastError = error }
-        await refresh()
+        await delete(dietaryType, on: day) { $0.caloriesEaten.map(Double.init) }
     }
 
     func deleteProtein(on day: Date) async {
-        if let error = await deleteOwnSamples(of: proteinType, on: day) { lastError = error }
+        await delete(proteinType, on: day) { $0.proteinG }
+    }
+
+    /// Removes this app's entries, then says so if another app's are still counted.
+    private func delete(_ type: HKQuantityType, on day: Date, read: (DailySnapshot) -> Double?) async {
         await refresh()
+        let before = snapshot(day).flatMap(read)
+        let error = await deleteOwnSamples(of: type, on: day)
+        await refresh()
+        let after = snapshot(day).flatMap(read)
+        if let error { report(error, took: after != before) }
+        else if after != nil {
+            report(after == before
+                   ? "another app or scale wrote that number, so it can only be deleted there."
+                   : "your entry is gone. What's left came from another app or scale and can only be deleted there.",
+                   took: after != before)
+        }
+    }
+
+    private func snapshot(_ day: Date) -> DailySnapshot? {
+        let bucket = Calendar.current.startOfDay(for: day)
+        return snapshots.first { $0.date == bucket }
+    }
+
+    private func report(_ message: String, took: Bool) {
+        lastEditTook = took
+        lastError = message
     }
 
     private func setDailyTotal(_ total: Double, type: HKQuantityType, unit: HKUnit, on day: Date,
@@ -223,26 +251,34 @@ final class HealthStore: ObservableObject {
         // so the difference written is still the right one.
         await deleteOwnSamples(of: type, on: day)
         await refresh()
-        let bucket = Calendar.current.startOfDay(for: day)
-        let fromOtherSources = snapshots.first { $0.date == bucket }.flatMap(read) ?? 0
-        let ours = total - fromOtherSources
-        guard ours > 0 else {
+        let elsewhere = snapshot(day).flatMap(read)
+        let ours = total - (elsewhere ?? 0)
+        // A typed 0 is a fast. It's written down, or the day would count as not logged.
+        let fasted = total == 0 && elsewhere == nil && type == dietaryType
+        guard ours > 0 || fasted else {
             if ours < 0 {
+                lastEditTook = true
                 lastError = "Other apps already logged more than that for this day. Lower it in the app that wrote it."
             }
             return
         }
         let date = Calendar.current.entryDate(forBucket: day, cutoffHour: cutoffHour)
-        await save(HKQuantitySample(type: type, quantity: HKQuantity(unit: unit, doubleValue: ours),
-                                    start: date, end: date))
+        let saved = await save(HKQuantitySample(type: type, quantity: HKQuantity(unit: unit, doubleValue: ours),
+                                                start: date, end: date))
+        if saved, fasted, snapshot(day).flatMap(read) == nil {
+            report("a day of 0 calories couldn't be recorded, so this day counts as not logged.", took: false)
+        }
     }
 
-    private func save(_ sample: HKQuantitySample) async {
+    @discardableResult
+    private func save(_ sample: HKQuantitySample) async -> Bool {
         do {
             try await store.save(sample)
             await refresh()
+            return true
         } catch {
-            lastError = error.localizedDescription
+            report(error.localizedDescription, took: false)
+            return false
         }
     }
 

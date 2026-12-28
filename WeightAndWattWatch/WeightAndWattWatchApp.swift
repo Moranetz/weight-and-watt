@@ -11,13 +11,20 @@ struct WeightAndWattWatchApp: App {
 
 struct WatchPayload: Codable {
     let date: Date
-    let calGap: Int
-    let target: Int
+    let cutoffHour: Int?
+    let calGap: Int?
+    let target: Int?
     let inDeficit: Bool
     let stepsMet: Bool
-    let tdee: Int
+    let tdee: Int?
     let weightDelta: Double
     let weightSeries: [Double]
+
+    /// The gap and steps belong to the day they were saved. After the day turns over they are blank.
+    var isToday: Bool {
+        let cal = Calendar.current, back = -(cutoffHour ?? 0) * 3600
+        return cal.isDate(date.addingTimeInterval(TimeInterval(back)), inSameDayAs: Date().addingTimeInterval(TimeInterval(back)))
+    }
 }
 
 @MainActor
@@ -46,16 +53,18 @@ struct WatchDashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if let p = sync.payload {
-                    Text(p.inDeficit ? "−\(abs(p.calGap))" : "+\(p.calGap)")
+                    let gap = p.isToday ? p.calGap : nil
+                    let steps = p.isToday && p.stepsMet
+                    Text(gap.map { $0 <= 0 ? "−\(abs($0))" : "+\($0)" } ?? "—")
                         .font(.system(size: 36, weight: .light, design: .serif).monospacedDigit())
-                        .foregroundStyle(p.inDeficit ? Color.green : Color.primary)
-                    Text(p.inDeficit ? "under target" : "over target")
+                        .foregroundStyle((gap ?? 1) <= 0 ? Color.green : Color.primary)
+                    Text(gap.map { $0 <= 0 ? "under target" : "over target" } ?? (p.tdee == nil ? "no estimate yet" : "nothing from today yet"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                     HStack {
                         VStack(alignment: .leading) {
                             Text("Maint").font(.system(size: 9)).foregroundStyle(.secondary)
-                            Text("\(p.tdee)").font(.system(size: 14, weight: .medium).monospacedDigit())
+                            Text(p.tdee.map(String.init) ?? "—").font(.system(size: 14, weight: .medium).monospacedDigit())
                         }
                         Spacer()
                         VStack(alignment: .trailing) {
@@ -68,9 +77,9 @@ struct WatchDashboardView: View {
                         }
                     }
                     HStack(spacing: 6) {
-                        Image(systemName: p.stepsMet ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(p.stepsMet ? Color.green : .secondary)
-                        Text(p.stepsMet ? "Step goal met" : "Step goal pending")
+                        Image(systemName: steps ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(steps ? Color.green : .secondary)
+                        Text(steps ? "Step goal met" : "Step goal pending")
                             .font(.system(size: 11))
                     }
                     if let last = sync.lastUpdated {

@@ -4,11 +4,11 @@ import AppIntents
 
 struct WeightAndWattEntry: TimelineEntry {
     let date: Date
-    let calGap: Int
-    let target: Int
+    let calGap: Int?
+    let target: Int?
     let inDeficit: Bool
     let stepsMet: Bool
-    let tdee: Int
+    let tdee: Int?
     let weightDelta: Double
     let weightSeries: [Double]
 }
@@ -38,8 +38,8 @@ struct WeightAndWattProvider: TimelineProvider {
             .appendingPathComponent("widget.json")
         guard let url, let data = try? Data(contentsOf: url),
               let decoded = try? JSONDecoder().decode(WidgetPayload.self, from: data) else { return nil }
-        return WeightAndWattEntry(date: decoded.date, calGap: decoded.calGap, target: decoded.target,
-                             inDeficit: decoded.inDeficit, stepsMet: decoded.stepsMet,
+        return WeightAndWattEntry(date: decoded.date, calGap: decoded.isToday ? decoded.calGap : nil, target: decoded.target,
+                             inDeficit: decoded.isToday && decoded.inDeficit, stepsMet: decoded.isToday && decoded.stepsMet,
                              tdee: decoded.tdee, weightDelta: decoded.weightDelta,
                              weightSeries: decoded.weightSeries)
     }
@@ -47,13 +47,20 @@ struct WeightAndWattProvider: TimelineProvider {
 
 struct WidgetPayload: Codable {
     let date: Date
-    let calGap: Int
-    let target: Int
+    let cutoffHour: Int?
+    let calGap: Int?
+    let target: Int?
     let inDeficit: Bool
     let stepsMet: Bool
-    let tdee: Int
+    let tdee: Int?
     let weightDelta: Double
     let weightSeries: [Double]
+
+    /// The gap and steps belong to the day they were saved. After the day turns over they are blank.
+    var isToday: Bool {
+        let cal = Calendar.current, back = -(cutoffHour ?? 0) * 3600
+        return cal.isDate(date.addingTimeInterval(TimeInterval(back)), inSameDayAs: Date().addingTimeInterval(TimeInterval(back)))
+    }
 }
 
 struct WeightAndWattWidgetEntryView: View {
@@ -69,7 +76,7 @@ struct WeightAndWattWidgetEntryView: View {
     }
 
     private var calGapText: String {
-        entry.inDeficit ? "−\(abs(entry.calGap))" : "+\(entry.calGap)"
+        entry.calGap.map { $0 <= 0 ? "−\(abs($0))" : "+\($0)" } ?? "—"
     }
 
     private var small: some View {
@@ -84,7 +91,7 @@ struct WeightAndWattWidgetEntryView: View {
             Text(calGapText)
                 .font(.system(size: 36, weight: .light, design: .serif).monospacedDigit())
                 .foregroundStyle(entry.inDeficit ? Color.accentColor : .primary)
-            Text("\(entry.tdee) maint.")
+            Text("\(entry.tdee.map(String.init) ?? "—") maint.")
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(.secondary)
             Spacer()
@@ -109,7 +116,7 @@ struct WeightAndWattWidgetEntryView: View {
                 quickButton(label: "+500 cal", intent: QuickAddCalories(amount: 500))
                 quickButton(label: "Weigh-in", intent: QuickWeighIn())
                 Spacer(minLength: 0)
-                Text("Maint \(entry.tdee) kcal")
+                Text("Maint \(entry.tdee.map(String.init) ?? "—") kcal")
                     .font(.system(size: 10).monospacedDigit())
                     .foregroundStyle(.secondary.opacity(0.7))
             }

@@ -4,29 +4,31 @@ import WidgetKit
 enum WidgetSync {
     private struct Payload: Codable {
         let date: Date
-        let calGap: Int
-        let target: Int
+        let cutoffHour: Int
+        /// Missing until the app has a maintenance estimate, as on the dashboard.
+        let calGap: Int?
+        let target: Int?
         let inDeficit: Bool
         let stepsMet: Bool
-        let tdee: Int
+        let tdee: Int?
         let weightDelta: Double
         let weightSeries: [Double]
     }
 
-    static func push(snapshots: [DailySnapshot], stepGoal: Int, deficitTarget: Int, smoothing: Int) {
+    static func push(snapshots: [DailySnapshot], stepGoal: Int, deficitTarget: Int, smoothing: Int, cutoffHour: Int) {
         let trend = Trend.compute(snapshots, window: smoothing)
         let today = snapshots.last
-        let tdee = trend.estimatedTDEE ?? 0
-        let target = CalorieTarget.daily(maintenance: tdee, deficit: deficitTarget)
+        let tdee = trend.estimatedTDEE
+        let target = tdee.map { CalorieTarget.daily(maintenance: $0, deficit: deficitTarget) }
         let eaten = today?.caloriesEaten ?? 0
-        let calGap = eaten - target
+        let calGap = target.map { eaten - $0 }
         let stepsMet = (today?.steps ?? 0) >= stepGoal
         let smoothed = trend.smoothedWeights.compactMap { $0 }
         let weightDelta = trend.weeklyTrendChangeLb ?? 0
         let series = Array(smoothed.suffix(14))
 
-        let payload = Payload(date: Date(), calGap: calGap, target: target,
-                              inDeficit: calGap <= 0, stepsMet: stepsMet, tdee: tdee,
+        let payload = Payload(date: Date(), cutoffHour: cutoffHour, calGap: calGap, target: target,
+                              inDeficit: (calGap ?? 1) <= 0, stepsMet: stepsMet, tdee: tdee,
                               weightDelta: weightDelta, weightSeries: series)
         guard let url = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: "group.com.melmarion.weightandwatt")?

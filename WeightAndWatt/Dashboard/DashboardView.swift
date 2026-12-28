@@ -148,7 +148,10 @@ struct DashboardView: View {
             pushWidget()
         }
         .onAppear { pushWidget() }
-        .onChange(of: allSnapshots.count) { _, _ in pushWidget() }
+        .onChange(of: allSnapshots) { _, _ in pushWidget() }
+        .onChange(of: health.lastError) { _, error in
+            if error != nil, !health.lastEditTook { undoAction = nil }
+        }
         .onChange(of: settings.stepGoal) { _, _ in pushWidget() }
         .onChange(of: settings.dailyDeficitTarget) { _, _ in pushWidget() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
@@ -183,7 +186,8 @@ struct DashboardView: View {
             snapshots: allSnapshots,
             stepGoal: settings.stepGoal,
             deficitTarget: settings.dailyDeficitTarget,
-            smoothing: settings.smoothingDays
+            smoothing: settings.smoothingDays,
+            cutoffHour: settings.dayCutoffHour
         )
     }
 
