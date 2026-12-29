@@ -1,5 +1,7 @@
 # Weight & Watt
 
+<img src="docs/mostly-water.jpg" width="440" alt="A giant salted pretzel on a red bathroom scale. The dial says +4 LB, MOSTLY WATER.">
+
 [![CI](https://github.com/Moranetz/weight-and-watt/actions/workflows/ci.yml/badge.svg)](https://github.com/Moranetz/weight-and-watt/actions/workflows/ci.yml)
 
 Most calculators guess what you burn from your height, age and how active you say you are. This iPhone app uses your own week: what you ate, and which way the scale went. Eat 2,000 calories a day while losing 0.7 pounds, and you burned about 2,350.
@@ -56,7 +58,7 @@ To run on a phone against your own Health data, set your development team and a 
 swift test
 ```
 
-This runs 50 tests and needs no simulator. `Package.swift` exposes the Foundation-only `WeightAndWatt/Core` folder as a package for this purpose. The same test files also run inside the app's unit-test target (`Cmd-U` in Xcode).
+This runs 52 tests and needs no simulator. `Package.swift` exposes the Foundation-only `WeightAndWatt/Core` folder as a package for this purpose. The same test files also run inside the app's unit-test target (`Cmd-U` in Xcode).
 
 The tests cover:
 
