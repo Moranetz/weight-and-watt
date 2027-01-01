@@ -17,7 +17,7 @@ import Foundation
 ///                         settings | history | weighin | calories | daydetail
 ///   -wwScrollTo <id>      scroll the dashboard to a named anchor before the
 ///                         first screenshot (currently: maintenanceHero) — the
-///                         brass dial sits below the fold on most devices.
+///                         burn card sits below the fold on most devices.
 enum DebugLaunch {
     private static let args = ProcessInfo.processInfo.arguments
 

@@ -16,23 +16,20 @@ struct WeighInSheet: View {
     }
 
     var body: some View {
-        ZStack {
-            SunWash()
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Weigh-in")
+        ZStack(alignment: .top) {
+            BlueField()
+            ScrollView { VStack(alignment: .leading, spacing: 16) {
+                Text("What does the scale say, in \(unit == .kg ? "kilograms" : "pounds")?")
                     .sectionLabel()
-                ZStack {
-                    ScalePlatform()
-                    TextField(unit == .kg ? "80.9" : "178.4", text: $text)
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.center)
-                        .focused($typing)
-                        .font(.system(size: 38, weight: .regular, design: .serif).monospacedDigit())
-                        .foregroundStyle(Palette.ink)
-                }
-                .frame(height: 76)
-                .padding(.vertical, 4)
-                Hairline()
+                TextField(unit == .kg ? "80.9" : "178.4", text: $text, prompt: Text(unit == .kg ? "80.9" : "178.4").foregroundColor(Palette.inkFaint))
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.center)
+                    .focused($typing)
+                    .font(Theme.text(42, .bold))
+                    .foregroundStyle(Palette.red)
+                    .frame(minHeight: 76)
+                    .background(Palette.paperLit, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.crustDeep, lineWidth: 4))
                 HStack {
                     Button("Cancel") { dismiss() }
                         .foregroundStyle(Palette.inkSecondary)
@@ -41,13 +38,16 @@ struct WeighInSheet: View {
                         guard let lb = enteredPounds else { return }
                         if let ask = check(lb) { question = ask } else { submit(lb) }
                     }
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(Theme.text(17, .semibold))
                     .foregroundStyle(enteredPounds == nil ? Palette.inkSecondary.opacity(0.5) : Palette.green)
                     .disabled(enteredPounds == nil)
                 }
             }
             .foregroundStyle(Palette.ink)
-            .padding(20)
+            .padding(18)
+            .paperCard()
+            .padding(16) }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .onAppear { typing = true }
         .weighInQuestion($question) { if let lb = enteredPounds { submit(lb) } }
@@ -94,14 +94,14 @@ struct CaloriesSheet: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            SunWash()
-            VStack(alignment: .leading, spacing: 16) {
+            BlueField()
+            ScrollView { VStack(alignment: .leading, spacing: 16) {
                 Text(unit == .kJ ? "Energy eaten today, kJ" : "Calories eaten today")
                     .sectionLabel()
                 TextField(unit == .kJ ? "8100" : "1940", text: $text)
                     .keyboardType(.numberPad)
-                    .font(.system(size: 44, weight: .regular, design: .serif).monospacedDigit())
-                    .foregroundStyle(Palette.brassInk)
+                    .font(Theme.slab(44))
+                    .foregroundStyle(Palette.ink)
                 quickAddRow
                 Hairline()
                 HStack {
@@ -112,47 +112,53 @@ struct CaloriesSheet: View {
                         if let v = Int(text) { Haptics.confirm(); onSubmit(unit.toKcal(v)) }
                         dismiss()
                     }
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(Theme.text(17, .semibold))
                     .foregroundStyle(Int(text) == nil ? Palette.inkSecondary.opacity(0.5) : Palette.green)
                     .disabled(Int(text) == nil)
                 }
             }
             .foregroundStyle(Palette.ink)
-            .padding(20)
-            .padding(.top, 14)
-            .background(LedgerBackground(ruleCount: 1))
-            .padding(.horizontal, 12)
-            .padding(.top, 8)
+            .padding(18)
+            .paperCard()
+            .padding(16) }
+            .scrollBounceBehavior(.basedOnSize)
         }
     }
 
     private var quickAddRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                if let yest = yesterdayCalories, yest > 0 {
-                    chip("Yesterday \(yest)") { Haptics.soft(); text = "\(yest)" }
-                }
-                if let avg = avgLast7, avg > 0 {
-                    chip("Avg 7d \(avg)") { Haptics.soft(); text = "\(avg)" }
-                }
-                ForEach(quickAddSteps, id: \.self) { delta in
-                    chip("+\(delta)") {
-                        Haptics.soft()
-                        let base = Int(text) ?? 0
-                        text = "\(base + delta)"
-                    }
-                }
+        ViewThatFits(in: .horizontal) {
+            VStack(alignment: .leading, spacing: 8) { HStack(spacing: 8) { addChips }; HStack(spacing: 8) { usualChips } }
+            VStack(alignment: .leading, spacing: 8) { addChips; usualChips }
+        }
+    }
+
+    @ViewBuilder private var addChips: some View {
+        ForEach(quickAddSteps, id: \.self) { delta in
+            chip("+\(delta)") {
+                Haptics.soft()
+                text = "\((Int(text) ?? 0) + delta)"
             }
+        }
+    }
+
+    @ViewBuilder private var usualChips: some View {
+        if let yest = yesterdayCalories, yest > 0 {
+            chip("Yesterday \(yest)") { Haptics.soft(); text = "\(yest)" }
+        }
+        if let avg = avgLast7, avg > 0 {
+            chip("Usual day \(avg)") { Haptics.soft(); text = "\(avg)" }
         }
     }
 
     private func chip(_ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(.system(size: 13, weight: .medium).monospacedDigit())
-                .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(Capsule().fill(Palette.greenField))
-                .foregroundStyle(Palette.green)
+                .lineLimit(1).fixedSize()
+                .font(Theme.text(13, .medium))
+                .padding(.horizontal, 14).padding(.vertical, 7)
+                .frame(minHeight: 44)
+                .background(Capsule().fill(Palette.gold))
+                .foregroundStyle(Palette.ink)
         }
         .buttonStyle(.plain)
     }

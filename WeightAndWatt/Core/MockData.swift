@@ -5,25 +5,27 @@ enum MockData {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         var snapshots: [DailySnapshot] = []
-        var weight = 184.0
-        let drift = -0.04
+        var weight = 198.0
+        let drift = -0.20
         for i in 0..<90 {
             let day = cal.date(byAdding: .day, value: -(89 - i), to: today)!
             let noise = (Double((i * 1109) % 13) - 6) * 0.08
             weight += drift + noise
-            let calsBase = 2_050 - i * 4
+            let calsBase = 2_250 - i * 4
             let calsVar = ((i * 7) % 11 - 5) * 60
             let activeBase = 320 + ((i * 13) % 9) * 30
             let stepsBase = 7_500 + ((i * 31) % 17) * 350
-            let kcal = max(1_400, calsBase + calsVar)
-            let proteinG = 110 + Double((i * 17) % 19) * 2.5
+            // Today is still being eaten.
+            let kcal = i == 89 ? 1_240 : max(1_400, calsBase + calsVar)
+            let proteinG = i == 89 ? 84 : 110 + Double((i * 17) % 19) * 2.5
             let fatRatio = 0.30
             let fatG = (Double(kcal) * fatRatio) / 9.0
             let carbG = (Double(kcal) - (proteinG * 4 + fatG * 9)) / 4.0
             snapshots.append(DailySnapshot(
                 date: day,
                 steps: stepsBase,
-                weightLb: weight,
+                // Yesterday ended with a salty dinner.
+                weightLb: i == 89 ? weight + 2.6 : weight,
                 caloriesEaten: kcal,
                 activeEnergyKcal: activeBase,
                 proteinG: proteinG,

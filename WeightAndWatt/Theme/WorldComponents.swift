@@ -1,52 +1,21 @@
 import SwiftUI
 
-// MARK: - Ground: the sun wash
-
-/// The tabletop the whole app sits on — a low sun from the upper left washing over the
-/// deep cream paper ground. Every screen root uses this instead of `Color(.systemBackground)`.
-struct SunWash: View {
-    var body: some View {
-        ZStack {
-            Palette.paperDeep
-            RadialGradient(
-                colors: [Palette.sunGlow.opacity(0.9), Palette.sunGlow.opacity(0.0)],
-                center: UnitPoint(x: 0.10, y: 0.04),
-                startRadius: 4,
-                endRadius: 480
-            )
-            LinearGradient(
-                colors: [Palette.paperLit.opacity(0.30), .clear],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            )
-        }
-        .ignoresSafeArea()
-    }
+/// The blue every screen sits on.
+struct BlueField: View {
+    var body: some View { Palette.field.ignoresSafeArea() }
 }
 
-// MARK: - Cards: paper with a lit top edge
-
-/// A sheet of paper resting on the tabletop, catching the same upper-left sun as a lit
-/// top edge, casting a long soft warm shadow down and to the right.
+/// A cream card with a hard shadow. The shadow is on the shape, so the words never get one.
 struct PaperCard: ViewModifier {
     var corner: CGFloat = 16
     var fill: Color = Palette.paper
 
     func body(content: Content) -> some View {
-        content
-            .background(
-                RoundedRectangle(cornerRadius: corner, style: .continuous)
-                    .fill(fill)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: corner, style: .continuous)
-                            .stroke(
-                                LinearGradient(
-                                    colors: [Palette.paperLit.opacity(0.95), .clear],
-                                    startPoint: .top, endPoint: .init(x: 0.5, y: 0.55)),
-                                lineWidth: 1.5
-                            )
-                    )
-                    .shadow(color: Palette.shadowWarm.opacity(0.32), radius: 11, x: 3, y: 8)
-            )
+        content.background(
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
+                .fill(fill)
+                .shadow(color: Palette.fieldDeep, radius: 0, x: 4, y: 5)
+        )
     }
 }
 
@@ -56,248 +25,184 @@ extension View {
     }
 }
 
-// MARK: - The watt meter: a drawn brass dial
+/// The one yellow button on a screen.
+struct GoldButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.slab(19))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Palette.ink)
+            .padding(.horizontal, 20).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .paperCard(corner: 14, fill: Palette.gold)
+            .offset(y: configuration.isPressed ? 3 : 0)
+            .contentShape(Rectangle())
+    }
+}
 
-/// The "watt" half of the app's own name — a hand-drawn instrument face. The number in
-/// the digit window is the maintenance estimate; the needle sweeping the brass arc reads
-/// today's calorie balance against target, the same way a utility meter reads load.
-struct BrassDialGauge: View {
-    /// -1 = fully under target, 0 = on target, +1 = fully over target. Clamped.
-    var needleFraction: Double
-    var centerValue: String
-    var centerUnit: String
-    var isCalibrating: Bool = false
-    var underLabel: String = "under"
-    var overLabel: String = "over"
+// MARK: - The pretzel
 
-    private let halfSweep: Double = 62 // degrees either side of vertical
-    private let tickCount = 9
+/// One rope of dough in a unit square: from the left end, round both loops, to the right end.
+struct PretzelShape: Shape {
+    func path(in r: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
+        var s = Path()
+        s.move(to: p(0.25, 0.80))
+        s.addCurve(to: p(0.60, 0.40), control1: p(0.34, 0.65), control2: p(0.53, 0.55))
+        s.addCurve(to: p(0.83, 0.14), control1: p(0.66, 0.24), control2: p(0.73, 0.11))
+        s.addCurve(to: p(0.83, 0.68), control1: p(0.99, 0.19), control2: p(0.97, 0.49))
+        s.addCurve(to: p(0.50, 0.90), control1: p(0.74, 0.81), control2: p(0.62, 0.90))
+        s.addCurve(to: p(0.17, 0.68), control1: p(0.38, 0.90), control2: p(0.26, 0.81))
+        s.addCurve(to: p(0.17, 0.14), control1: p(0.03, 0.49), control2: p(0.01, 0.19))
+        s.addCurve(to: p(0.40, 0.40), control1: p(0.27, 0.11), control2: p(0.34, 0.24))
+        s.addCurve(to: p(0.75, 0.80), control1: p(0.47, 0.55), control2: p(0.66, 0.65))
+        return s
+    }
+}
 
+struct Pretzel: View {
+    var width: CGFloat
     var body: some View {
-        GeometryReader { geo in
-            // The diameter is driven by WIDTH only and clamped well under the given
-            // height — the earlier version let a width-driven diameter exceed its own
-            // frame's height and bled the dial into the footer text below it.
-            let d = min(geo.size.width * 0.66, geo.size.height * 0.86)
-            let cx = geo.size.width / 2
-            let cy = d / 2 + 6
-
-            ZStack {
-                plate(d: d, cx: cx, cy: cy)
-                ticksAndLabels(d: d, cx: cx, cy: cy)
-                needle(d: d, cx: cx, cy: cy)
-                hub(d: d, cx: cx, cy: cy)
-                readout(d: d, cx: cx, cy: cy)
+        Canvas { ctx, size in
+            let rope = PretzelShape().path(in: CGRect(origin: .zero, size: size).insetBy(dx: size.width * 0.04, dy: size.height * 0.02))
+            let w = size.width
+            func lay(_ width: CGFloat, _ c: Color, dx: CGFloat = 0, dy: CGFloat = 0) {
+                ctx.stroke(rope.offsetBy(dx: dx * w, dy: dy * w), with: .color(c),
+                           style: StrokeStyle(lineWidth: width * w, lineCap: .round, lineJoin: .round))
             }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
-        }
-        .clipped()
-    }
-
-    private func point(cx: CGFloat, cy: CGFloat, radius: CGFloat, degreesFromVertical deg: Double) -> CGPoint {
-        let r = deg * .pi / 180
-        return CGPoint(x: cx + radius * CGFloat(sin(r)), y: cy - radius * CGFloat(cos(r)))
-    }
-
-    private func plate(d: CGFloat, cx: CGFloat, cy: CGFloat) -> some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(colors: [Palette.brassLightStop, Palette.brassMid, Palette.brassDeep],
-                                   center: UnitPoint(x: 0.32, y: 0.28),
-                                   startRadius: 2, endRadius: d * 0.62)
-                )
-                .overlay(Circle().stroke(Palette.brassInk.opacity(0.55), lineWidth: 1.5))
-            // specular highlight — the low sun catching the metal from the upper left
-            Ellipse()
-                .fill(Palette.paperLit.opacity(0.38))
-                .frame(width: d * 0.42, height: d * 0.22)
-                .rotationEffect(.degrees(-28))
-                .offset(x: -d * 0.14, y: -d * 0.20)
-                .mask(Circle())
-            // the inner rim, one shade darker, where the digit window sits
-            Circle()
-                .fill(Palette.paperDeep)
-                .frame(width: d * 0.62, height: d * 0.62)
-                .overlay(Circle().stroke(Palette.brassInk.opacity(0.4), lineWidth: 1))
-                .offset(y: d * 0.02)
-        }
-        .frame(width: d, height: d)
-        .position(x: cx, y: cy)
-    }
-
-    private func ticksAndLabels(d: CGFloat, cx: CGFloat, cy: CGFloat) -> some View {
-        ZStack {
-            ForEach(0..<tickCount, id: \.self) { i in
-                let t = Double(i) / Double(tickCount - 1) // 0...1
-                let deg = -halfSweep + t * (halfSweep * 2)
-                let major = i == 0 || i == tickCount - 1 || i == tickCount / 2
-                let p1 = point(cx: cx, cy: cy, radius: d * (major ? 0.435 : 0.455), degreesFromVertical: deg)
-                let p2 = point(cx: cx, cy: cy, radius: d * 0.485, degreesFromVertical: deg)
-                Path { p in
-                    p.move(to: p1)
-                    p.addLine(to: p2)
-                }
-                .stroke(Palette.brassInk.opacity(major ? 0.75 : 0.45), lineWidth: major ? 2 : 1)
-            }
-            Text(underLabel.uppercased())
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.6)
-                .foregroundStyle(Palette.brassInk.opacity(0.8))
-                .position(point(cx: cx, cy: cy, radius: d * 0.36, degreesFromVertical: -halfSweep - 6))
-            Text(overLabel.uppercased())
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.6)
-                .foregroundStyle(Palette.brassInk.opacity(0.8))
-                .position(point(cx: cx, cy: cy, radius: d * 0.36, degreesFromVertical: halfSweep + 6))
-        }
-    }
-
-    private func needle(d: CGFloat, cx: CGFloat, cy: CGFloat) -> some View {
-        let frac = isCalibrating ? 0 : max(-1, min(1, needleFraction))
-        let deg = frac * halfSweep
-        let tip = point(cx: cx, cy: cy, radius: d * 0.40, degreesFromVertical: deg)
-        let tail = point(cx: cx, cy: cy, radius: d * 0.08, degreesFromVertical: deg + 180)
-        return Path { p in
-            p.move(to: tail)
-            p.addLine(to: tip)
-        }
-        .stroke(isCalibrating ? Palette.inkFaint : Palette.ink,
-                style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-        .shadow(color: Palette.ink.opacity(0.25), radius: 1, x: 0.5, y: 1)
-        .animation(.spring(response: 0.6, dampingFraction: 0.75), value: needleFraction)
-    }
-
-    private func hub(d: CGFloat, cx: CGFloat, cy: CGFloat) -> some View {
-        Circle()
-            .fill(RadialGradient(colors: [Palette.brassLightStop, Palette.brassDeep],
-                                  center: .topLeading, startRadius: 0, endRadius: d * 0.045))
-            .overlay(Circle().stroke(Palette.brassInk.opacity(0.6), lineWidth: 1))
-            .frame(width: d * 0.09, height: d * 0.09)
-            .position(x: cx, y: cy)
-    }
-
-    private func readout(d: CGFloat, cx: CGFloat, cy: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            if isCalibrating {
-                Text("—")
-                    .font(.system(size: d * 0.16, weight: .light, design: .serif).monospacedDigit())
-                    .foregroundStyle(Palette.inkSecondary)
-            } else {
-                HStack(alignment: .lastTextBaseline, spacing: 3) {
-                    Text(centerValue)
-                        .font(.system(size: d * 0.155, weight: .light, design: .serif).monospacedDigit())
-                        .foregroundStyle(Palette.ink)
-                    Text(centerUnit)
-                        .font(.system(size: d * 0.045, weight: .regular).monospacedDigit())
-                        .foregroundStyle(Palette.inkSecondary)
-                }
-            }
-        }
-        .position(x: cx, y: cy + d * 0.22)
-    }
-}
-
-private extension Palette {
-    static let brassLightStop = Color(red: 0.965, green: 0.90, blue: 0.72)
-}
-
-// MARK: - The weight scale: a drawn platform
-
-/// The "weight" half of the app's own name. A flattened brass-rimmed platform, feet
-/// touching the tabletop — sits behind a weigh-in entry or under the weight trend line.
-struct ScalePlatform: View {
-    var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let h = geo.size.height
-            ZStack {
-                RoundedRectangle(cornerRadius: h * 0.32, style: .continuous)
-                    .fill(LinearGradient(colors: [Palette.paperLit, Palette.paper],
-                                         startPoint: .top, endPoint: .bottom))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: h * 0.32, style: .continuous)
-                            .stroke(Palette.brassMid, lineWidth: 1.5)
-                    )
-                    .shadow(color: Palette.shadowWarm.opacity(0.28), radius: 8, x: 2, y: 6)
-
-                // Tread marks near the two ends only — the middle stays clear for
-                // whatever reading sits on the platform (a number, a sparkline).
-                HStack {
-                    treadCluster
-                    Spacer()
-                    treadCluster
-                }
-                .padding(.horizontal, w * 0.10)
-                .padding(.vertical, h * 0.30)
-
-                HStack {
-                    foot
-                    Spacer()
-                    foot
-                }
-                .padding(.horizontal, w * 0.08)
-                .offset(y: h * 0.5 - 3)
-            }
-        }
-    }
-
-    private var treadCluster: some View {
-        HStack(spacing: 3) {
-            Capsule().fill(Palette.brassMid.opacity(0.28)).frame(width: 1.5)
-            Capsule().fill(Palette.brassMid.opacity(0.28)).frame(width: 1.5)
-        }
-    }
-
-    private var foot: some View {
-        Circle()
-            .fill(RadialGradient(colors: [Palette.brassMid, Palette.brassDeep],
-                                  center: .topLeading, startRadius: 0, endRadius: 8))
-            .frame(width: 9, height: 9)
-    }
-}
-
-// MARK: - The ledger strip
-
-/// A torn/perforated paper strip — the calorie ledger. Used behind the day's cal-gap
-/// reading and the calorie entry sheet.
-struct PerforatedTopEdge: Shape {
-    var teeth: Int = 16
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        let step = rect.width / CGFloat(teeth)
-        let amp: CGFloat = 5
-        p.move(to: CGPoint(x: 0, y: amp))
-        for i in 0..<teeth {
-            let x0 = CGFloat(i) * step
-            let xm = x0 + step / 2
-            let x1 = x0 + step
-            p.addLine(to: CGPoint(x: xm, y: 0))
-            p.addLine(to: CGPoint(x: x1, y: amp))
-        }
-        p.addLine(to: CGPoint(x: rect.width, y: rect.height))
-        p.addLine(to: CGPoint(x: 0, y: rect.height))
-        p.closeSubpath()
-        return p
-    }
-}
-
-struct LedgerBackground: View {
-    var ruleCount: Int = 3
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .top) {
-                PerforatedTopEdge()
-                    .fill(Palette.paperLit)
-                    .shadow(color: Palette.shadowWarm.opacity(0.30), radius: 9, x: 2, y: 7)
-                VStack(spacing: max((geo.size.height - 44) / CGFloat(max(ruleCount, 1)), 14)) {
-                    ForEach(0..<ruleCount, id: \.self) { _ in
-                        Rectangle().fill(Palette.inkFaint.opacity(0.22)).frame(height: 1)
+            lay(0.155, Palette.ink.opacity(0.28), dx: 0.025, dy: 0.03)
+            // The whole rope first, then the strands that cross on top again. Their cut ends are square
+            // and lie on the same strand, so no seam shows. Only the real ends of the dough are round.
+            func dough(_ from: CGFloat, _ to: CGFloat, _ cap: CGLineCap, tip: CGPoint? = nil) {
+                let layers: [(CGFloat, Color, CGFloat)] = [(0.155, Palette.crustDeep, 0), (0.125, Palette.crust, 0), (0.04, Palette.crustLit, -0.025)]
+                for (width, color, lift) in layers {
+                    ctx.stroke(rope.trimmedPath(from: from, to: to).offsetBy(dx: lift * w * 0.5, dy: lift * w), with: .color(color),
+                               style: StrokeStyle(lineWidth: width * w, lineCap: cap, lineJoin: .round))
+                    if let tip {
+                        let d = width * w, at = CGPoint(x: tip.x + lift * w * 0.5, y: tip.y + lift * w)
+                        ctx.fill(Path(ellipseIn: CGRect(x: at.x - d / 2, y: at.y - d / 2, width: d, height: d)), with: .color(color))
                     }
                 }
-                .padding(.top, 30)
-                .padding(.horizontal, 4)
+            }
+            dough(0, 1, .round)
+            dough(0, 0.13, .butt, tip: rope.trimmedPath(from: 0, to: 0.0005).currentPoint)
+            dough(0.80, 1, .butt, tip: rope.currentPoint)
+            for i in 0..<34 {
+                let t = 0.03 + 0.94 * Double(i) / 33
+                guard let at = rope.trimmedPath(from: 0, to: t).currentPoint else { continue }
+                let side = CGFloat([0.03, -0.035, 0.0, 0.04, -0.015][i % 5]) * w, g = w * 0.026
+                var grain = ctx
+                grain.translateBy(x: at.x + side, y: at.y - side * 0.6)
+                grain.rotate(by: .degrees(Double(i * 37 % 90)))
+                grain.fill(Path(CGRect(x: -g / 2, y: -g / 2, width: g, height: g)), with: .color(.white))
             }
         }
+        .frame(width: width, height: width * 0.86)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - The bathroom scale
+
+/// The dial says how the latest weigh-in moved. The pretzel is on it when that's mostly water.
+struct BathroomScale: View {
+    var top: String
+    var bottom: String
+    var pretzel: Bool
+    /// For a picture that is drawn once, like the icon or a widget.
+    var still = false
+    @State private var landed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            ZStack(alignment: .top) {
+                Canvas { ctx, size in draw(ctx, size) }
+                VStack(spacing: 0) {
+                    Text(top).font(.custom("Rockwell-Bold", fixedSize: w * (bottom.isEmpty ? 0.17 : 0.112))).foregroundStyle(Palette.red)
+                    if !bottom.isEmpty { Text(bottom).font(.custom("Rockwell-Bold", fixedSize: w * 0.06)).foregroundStyle(Palette.ink) }
+                }
+                .lineLimit(1).minimumScaleFactor(0.5)
+                .frame(width: w * 0.66)
+                .position(x: w / 2, y: h * 0.262)
+                if pretzel {
+                    Pretzel(width: w * 0.60)
+                        .rotationEffect(.degrees(-6))
+                        .position(x: w / 2, y: h * 0.675)
+                        .offset(y: landed || reduceMotion || still ? 0 : -h * 0.5)
+                        .opacity(landed || reduceMotion || still ? 1 : 0)
+                        .onAppear { withAnimation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.15)) { landed = true } }
+                        .onDisappear { landed = false }
+                }
+            }
+        }
+        .aspectRatio(1.02, contentMode: .fit)
+    }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height
+        func box(_ x: CGFloat, _ y: CGFloat, _ bw: CGFloat, _ bh: CGFloat, _ r: CGFloat) -> Path {
+            Path(roundedRect: CGRect(x: x * w, y: y * h, width: bw * w, height: bh * h), cornerRadius: r * w, style: .continuous)
+        }
+        // body, with its side showing underneath
+        ctx.fill(box(0.045, 0.045, 0.95, 0.95, 0.11), with: .color(Palette.fieldDeep))
+        ctx.fill(box(0.01, 0.05, 0.95, 0.93, 0.11), with: .color(Palette.redDeep))
+        ctx.fill(box(0.01, 0.005, 0.95, 0.93, 0.11), with: .color(Palette.red))
+        // dial: an arch in a brown surround
+        func arch(_ inset: CGFloat) -> Path {
+            var p = Path()
+            let l = (0.10 + inset) * w, r = (0.87 - inset) * w, b = (0.380 - inset * 0.7) * h, t = (0.045 + inset) * h
+            p.move(to: CGPoint(x: l, y: b))
+            p.addLine(to: CGPoint(x: l, y: t + 0.13 * h))
+            p.addQuadCurve(to: CGPoint(x: r, y: t + 0.13 * h), control: CGPoint(x: (l + r) / 2, y: t - 0.10 * h))
+            p.addLine(to: CGPoint(x: r, y: b)); p.closeSubpath()
+            return p
+        }
+        ctx.fill(arch(0), with: .color(Palette.crustDeep))
+        ctx.fill(arch(0.03), with: .color(Palette.paperLit))
+        for i in 0...24 {
+            let t = CGFloat(i) / 24, l = 0.17 * w, r = 0.80 * w, y = 0.185 * h, c = -0.01 * h
+            let x = l + (r - l) * t
+            let q = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * c + t * t * y
+            let long = i % 4 == 0
+            var tick = Path(); tick.move(to: CGPoint(x: x, y: q)); tick.addLine(to: CGPoint(x: x, y: q + (long ? 0.026 : 0.015) * h))
+            ctx.stroke(tick, with: .color(Palette.ink), lineWidth: long ? 2 : 1)
+        }
+        // gold trim and the ridged plate
+        ctx.fill(box(0.10, 0.392, 0.77, 0.012, 0.005), with: .color(Palette.gold))
+        ctx.fill(box(0.08, 0.425, 0.81, 0.475, 0.05), with: .color(Palette.crustDeep))
+        ctx.fill(box(0.095, 0.438, 0.78, 0.449, 0.04), with: .color(Palette.paper))
+        for i in 0..<11 {
+            ctx.fill(box(0.155 + CGFloat(i) * 0.064, 0.475, 0.012, 0.375, 0.006), with: .color(Palette.paperDeep))
+        }
+    }
+}
+
+// MARK: - Today's food against the target and what you burn
+
+/// One bar from zero. Filled up to what's eaten, with a mark at the target and the end at what you burn.
+struct FoodBar: View {
+    var eaten: Int
+    var target: Int
+    var burn: Int
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, most = Double(max(eaten, burn, target, 1))
+            let x: (Int) -> CGFloat = { w * CGFloat(Double(max($0, 0)) / most) }
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 6).fill(Palette.paperDeep)
+                UnevenRoundedRectangle(topLeadingRadius: 6, bottomLeadingRadius: 6)
+                    .fill(Palette.green).frame(width: x(min(eaten, target)))
+                if eaten > target {
+                    Rectangle().fill(Palette.red).frame(width: x(eaten) - x(target)).offset(x: x(target))
+                }
+                Rectangle().fill(Palette.ink).frame(width: 3, height: 40).offset(x: min(x(target), w - 3) - 1)
+            }
+        }
+        .frame(height: 28)
+        .padding(.vertical, 6)
+        .accessibilityHidden(true)
     }
 }

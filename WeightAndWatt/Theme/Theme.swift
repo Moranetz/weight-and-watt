@@ -2,34 +2,32 @@ import SwiftUI
 
 enum Theme {
     static let gutter: CGFloat = 20
-    static let rowHeight: CGFloat = 76
-    static let hairline: CGFloat = 0.5
-    static let sectionTop: CGFloat = 32
-    static let sectionBottom: CGFloat = 28
-    static let blockGap: CGFloat = 20
+    static let rowHeight: CGFloat = 64
+    static let hairline: CGFloat = 1
 
-    static let labelFont      = Font.system(size: 15, weight: .regular, design: .default)
-    static let valueFont      = Font.system(size: 19, weight: .regular, design: .default).monospacedDigit()
-    static let secondaryFont  = Font.system(size: 14, weight: .regular, design: .default).monospacedDigit()
-    static let sectionFont    = Font.system(size: 12, weight: .medium, design: .default)
-    static let titleFont      = Font.system(size: 28, weight: .semibold, design: .default)
-    static let heroFont       = Font.system(size: 52, weight: .light, design: .default).monospacedDigit()
+    /// The system face, no smaller than 13 points, growing with the phone's text size.
+    static func text(_ size: CGFloat, _ weight: UIFont.Weight = .regular) -> Font {
+        let base = UIFont.monospacedDigitSystemFont(ofSize: max(size, 13), weight: weight)
+        return Font(UIFontMetrics(forTextStyle: .body).scaledFont(for: base) as CTFont)
+    }
+    /// The lettering on the scale's dial.
+    static func slab(_ size: CGFloat) -> Font { .custom("Rockwell-Bold", size: size, relativeTo: .title2) }
+
+    static var labelFont: Font { text(16, .medium) }
+    static var valueFont: Font { text(20, .bold) }
+    static var secondaryFont: Font { text(15) }
+    static var titleFont: Font { slab(28) }
 }
 
 struct Hairline: View {
     var body: some View {
-        Rectangle()
-            .fill(Palette.inkFaint.opacity(0.32))
-            .frame(height: Theme.hairline)
+        Rectangle().fill(Palette.inkFaint.opacity(0.5)).frame(height: Theme.hairline)
     }
 }
 
 extension View {
-    func sectionLabel() -> some View {
-        self
-            .font(Theme.sectionFont)
-            .tracking(0.8)
-            .foregroundStyle(Palette.inkSecondary)
-            .textCase(.uppercase)
+    /// The name of a card, or of a group of cards on the blue.
+    func sectionLabel(onField: Bool = false) -> some View {
+        font(Theme.slab(19)).foregroundStyle(onField ? Palette.onField : Palette.ink)
     }
 }

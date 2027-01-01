@@ -44,6 +44,11 @@ targets:
         excludes:
           - "WeightAndWattWidget.entitlements"
       - path: WeightAndWatt/QuickIntents.swift
+      - path: WeightAndWatt/Core/Units.swift
+      - path: WeightAndWatt/Core/DailySnapshot.swift
+      - path: WeightAndWatt/Theme/Palette.swift
+      - path: WeightAndWatt/Theme/Theme.swift
+      - path: WeightAndWatt/Theme/WorldComponents.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.weightandwatt.widget
@@ -63,6 +68,9 @@ targets:
       - path: WeightAndWattWatch
         excludes:
           - "WeightAndWattWatch.entitlements"
+      - path: WeightAndWatt/Core/Units.swift
+      - path: WeightAndWatt/Core/DailySnapshot.swift
+      - path: WeightAndWatt/Theme/Palette.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.melmarion.weightandwatt.watchkitapp

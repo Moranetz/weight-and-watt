@@ -19,6 +19,9 @@ struct WatchPayload: Codable {
     let tdee: Int?
     let weightDelta: Double
     let weightSeries: [Double]
+    // Missing in a file written by an older version of the app.
+    let weightUnit: String?
+    let energyUnit: String?
 
     /// The gap and steps belong to the day they were saved. After the day turns over they are blank.
     var isToday: Bool {
@@ -55,48 +58,30 @@ struct WatchDashboardView: View {
                 if let p = sync.payload {
                     let gap = p.isToday ? p.calGap : nil
                     let steps = p.isToday && p.stepsMet
-                    Text(gap.map { $0 <= 0 ? "−\(abs($0))" : "+\($0)" } ?? "—")
-                        .font(.system(size: 36, weight: .light, design: .serif).monospacedDigit())
-                        .foregroundStyle((gap ?? 1) <= 0 ? Color.green : Color.primary)
-                    Text(gap.map { $0 <= 0 ? "under target" : "over target" } ?? (p.tdee == nil ? "no estimate yet" : "nothing from today yet"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text("Maint").font(.system(size: 9)).foregroundStyle(.secondary)
-                            Text(p.tdee.map(String.init) ?? "—").font(.system(size: 14, weight: .medium).monospacedDigit())
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing) {
-                            Text("7d Δ").font(.system(size: 9)).foregroundStyle(.secondary)
-                            Text(String(format: "%@%.1f lb",
-                                        p.weightDelta < 0 ? "−" : "+",
-                                        abs(p.weightDelta)))
-                                .font(.system(size: 14, weight: .medium).monospacedDigit())
-                                .foregroundStyle(p.weightDelta < 0 ? Color.green : .primary)
-                        }
-                    }
-                    HStack(spacing: 6) {
-                        Image(systemName: steps ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(steps ? Color.green : .secondary)
-                        Text(steps ? "Step goal met" : "Step goal pending")
-                            .font(.system(size: 11))
-                    }
+                    let energy = p.energyUnit.flatMap(EnergyUnit.init) ?? .kcal
+                    let weight = p.weightUnit.flatMap(WeightUnit.init) ?? .lb
+                    let change = weight.fromPounds(p.weightDelta)
+                    Text(gap.map { energy.fromKcal(abs($0)).formatted() } ?? "—")
+                        .font(.custom("Rockwell-Bold", size: 42))
+                        .foregroundStyle((gap ?? 0) > 0 ? Palette.gold : Palette.onField)
+                    Text(gap.map { $0 <= 0 ? "\(energy.label) left today" : "\(energy.label) over target" } ?? (p.tdee == nil ? "No estimate yet" : "Nothing from today yet"))
+                    if let burn = p.tdee { Text("You burn \(energy.fromKcal(burn).formatted()) \(energy.label) a day") }
+                    Text(String(format: "%@%.1f %@ this week", change < 0 ? "−" : "+", abs(change), weight.label))
+                    Text(steps ? "Step goal met" : "Step goal not met yet")
                     if let last = sync.lastUpdated {
                         Text("Updated \(last.formatted(date: .omitted, time: .shortened))")
-                            .font(.system(size: 9))
-                            .foregroundStyle(.secondary.opacity(0.6))
+                            .font(.footnote)
                     }
                 } else {
                     Text("Open Weight & Watt on your iPhone to sync today's number.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
                 }
             }
+            .font(.body)
+            .foregroundStyle(Palette.onField)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
         }
+        .background(Palette.field.ignoresSafeArea())
         .onAppear { sync.load() }
     }
 }

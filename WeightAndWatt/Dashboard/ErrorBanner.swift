@@ -11,7 +11,7 @@ struct ErrorBanner: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(Palette.rust)
             Text(message)
-                .font(.system(size: 13))
+                .font(Theme.text(13, .regular))
                 .lineLimit(2)
             Spacer(minLength: 8)
             if let onRetry {
@@ -21,7 +21,7 @@ struct ErrorBanner: View {
                     onDismiss()
                 } label: {
                     Text("Retry")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(Theme.text(13, .semibold))
                         .foregroundStyle(Color.accentColor)
                 }
                 .buttonStyle(.plain)
@@ -30,7 +30,7 @@ struct ErrorBanner: View {
                 onDismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(Theme.text(11, .medium))
                     .foregroundStyle(Palette.inkSecondary)
                     .frame(width: 22, height: 22)
             }
@@ -41,7 +41,7 @@ struct ErrorBanner: View {
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(Palette.paperLit)
-                .shadow(color: Color.black.opacity(0.15), radius: 12, y: 4)
+                .shadow(color: Palette.fieldDeep, radius: 0, x: 3, y: 4)
         )
         .padding(.horizontal, 20)
         .padding(.bottom, 16)

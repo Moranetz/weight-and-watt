@@ -8,13 +8,13 @@ Most calculators guess what you burn from your height, age and how active you sa
 
 People forget food. If you leave out the same 300 calories every day, the app's answer comes out 300 too low. Your log is low by the same amount, so the gap between eating and burning is still right, and the gap is what decides your weight. Forgetting only on weekends is worse, because the error moves.
 
-A salty dinner can add pounds overnight, so it follows a trend. It also shows no number until eight days have a weigh-in, and goes blank again when you stop logging. The early weeks are its weak spot: the trend starts at your first weigh-in and lags behind a real change.
+A salty dinner can add pounds overnight. When the scale jumps further than your food can explain, the dial says MOSTLY WATER and a pretzel lands on it. The math follows a trend for the same reason. It also shows no number until eight days have a weigh-in, and goes blank again when you stop logging. The early weeks are its weak spot: the trend starts at your first weigh-in and lags behind a real change.
 
 It reads both from Apple Health, and there's no server or account.
 
 <p>
-  <img src="docs/dashboard.png" width="300" alt="Dashboard: today's calorie gap against target, with steps, weigh-in, calories and protein">
-  <img src="docs/maintenance.png" width="300" alt="Weight trend line and the maintenance dial reading 1,722 kcal">
+  <img src="docs/dashboard.png" width="300" alt="The main screen: a red bathroom scale with a pretzel on it reading +2.3 LB, MOSTLY WATER, and 677 calories left today">
+  <img src="docs/maintenance.png" width="300" alt="The weight trend, food against the target for 30 days, and a card saying you burn 2,157 kcal in a day">
 </p>
 
 Both screenshots are the app running in the iOS Simulator on its built-in demo data.
@@ -35,6 +35,8 @@ The rules behind the number are in [`WeightAndWatt/Core/Trend.swift`](WeightAndW
 - The week is anchored on your latest weigh-in and pairs it with the seven days of food before it. Today's half-logged calories stay out of the average, so the number does not sag every morning and climb back by dinner.
 - It says nothing until there are 8 days with a weigh-in. After that it goes quiet again if the latest weigh-in is more than a week old, if fewer than 4 of the last 8 days have one, or if fewer than 5 of the 7 days have calories logged. The screen says what it is waiting on.
 - The estimate uses your full history. The 7d, 30d and 90d buttons change the charts only.
+
+The water call is in [`Core/ScaleReading.swift`](WeightAndWatt/Core/ScaleReading.swift). It compares your latest weigh-in with the one before, up to three days apart. A pound is about 3,500 kcal, so if the food you logged beyond what you burn explains less than half the change, it calls the change mostly water. Under a pound either way it says there is no real change.
 
 Math is done in pounds and kcal. Kilograms and kilojoules are converted at the screen edge, in [`Core/Units.swift`](WeightAndWatt/Core/Units.swift).
 
@@ -58,7 +60,7 @@ To run on a phone against your own Health data, set your development team and a 
 swift test
 ```
 
-This runs 52 tests and needs no simulator. `Package.swift` exposes the Foundation-only `WeightAndWatt/Core` folder as a package for this purpose. The same test files also run inside the app's unit-test target (`Cmd-U` in Xcode).
+This runs 60 tests and needs no simulator. `Package.swift` exposes the Foundation-only `WeightAndWatt/Core` folder as a package for this purpose. The same test files also run inside the app's unit-test target (`Cmd-U` in Xcode).
 
 The tests cover:
 
@@ -66,6 +68,7 @@ The tests cover:
 - too few weigh-ins, stale weigh-ins, gaps, and missing calorie days
 - a partially logged current day
 - the day-cutoff bucketing (a 1:30am snack counts toward the previous day when the cutoff is 4am), including daylight-saving days
+- when a jump on the scale is called water, food, or nothing
 - kg and kJ round trips
 
 CI runs `swift test` and builds the app, widget and test bundle for the simulator on every push. The runner image is pinned to `macos-26`.
@@ -88,7 +91,8 @@ scripts/                   App Store Connect registration and a pre-upload check
 ## Known gaps
 
 - The watchOS app reads a file from an App Group container. App Groups do not sync between phone and watch, so the watch never receives data. It needs WatchConnectivity.
-- The widget and watch show pounds and kcal regardless of the unit setting.
+- A day of water still moves the number, because the trend only softens it. Four pounds overnight can lower the estimate by about 500 kcal until it drains. The card says so that day, and the days after look normal to it.
+- The widget's two quick-add buttons are in kcal, even if you use kJ.
 - Vacation mode shows a badge and hides the protein warning. It does not freeze the maintenance number.
 - The trend is seeded with your first weigh-in, so in the second and third week of use the estimate lags a real change in weight and sits closer to your intake than it should.
 - Health lets an app delete only what it wrote. If another app logged a day's food, you can raise that day's total here and cannot lower it.

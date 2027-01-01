@@ -51,7 +51,7 @@ struct Sparkline: View {
                                 startPoint: .top, endPoint: .bottom))
                     } else {
                         path
-                            .stroke(Palette.ink.opacity(0.85),
+                            .stroke(Palette.red,
                                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
                     }
                 }
@@ -68,7 +68,7 @@ struct CalGapBars: View {
     private var voSummary: String {
         let deficitDays = gaps.filter { $0 <= 0 }.count
         let surplusDays = gaps.count - deficitDays
-        return "Cal gap chart, \(gaps.count) days. \(deficitDays) under target, \(surplusDays) over."
+        return "Food against target, \(gaps.count) days. \(deficitDays) under target, \(surplusDays) over."
     }
 
     var body: some View {
@@ -80,7 +80,7 @@ struct CalGapBars: View {
 
             ZStack(alignment: .topLeading) {
                 Rectangle()
-                    .fill(Palette.ink.opacity(0.18))
+                    .fill(Palette.inkFaint)
                     .frame(height: Theme.hairline)
                     .offset(y: mid - Theme.hairline / 2)
 
@@ -88,8 +88,8 @@ struct CalGapBars: View {
                     ForEach(Array(gaps.enumerated()), id: \.offset) { i, g in
                         let h = (CGFloat(abs(g)) / absMax) * (geo.size.height / 2) * 0.9
                         let isToday = i == todayIndex
-                        let surplusFill: Color = isToday ? Palette.ink.opacity(0.85) : Palette.ink.opacity(0.35)
-                        let deficitFill: Color = isToday ? Color.accentColor : Color.accentColor.opacity(0.85)
+                        let surplusFill = Palette.red
+                        let deficitFill = Palette.green
                         VStack(spacing: 0) {
                             if g > 0 {
                                 Rectangle()
@@ -105,6 +105,8 @@ struct CalGapBars: View {
                         }
                     }
                 }
+                // Full height, so the bars start on the zero line.
+                .frame(height: geo.size.height)
             }
             .contentShape(Rectangle())
             .onTapGesture { location in

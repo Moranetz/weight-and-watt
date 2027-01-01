@@ -28,6 +28,7 @@ struct DayDetailSheet: View {
             ScrollView {
                 VStack(spacing: 0) {
                     header
+                    VStack(spacing: 0) {
                     field(label: "Weight",
                           unit: settings.weightUnit.label,
                           text: $weightText,
@@ -54,10 +55,13 @@ struct DayDetailSheet: View {
                     readOnlyRow("Steps", value: day.steps.map { "\($0.formatted())" } ?? "—")
                     Hairline().padding(.leading, Theme.gutter)
                     readOnlyRow("Active", value: day.activeEnergyKcal.map { "\(settings.energyUnit.fromKcal($0)) \(settings.energyUnit.label)" } ?? "—")
+                    }
+                    .paperCard()
+                    .padding(.horizontal, Theme.gutter)
                     sourceFooter
                 }
             }
-            .background(SunWash())
+            .background(BlueField())
             .foregroundStyle(Palette.ink)
             .toolbarBackground(Palette.paper, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
@@ -71,7 +75,7 @@ struct DayDetailSheet: View {
                     Button("Save") {
                         if let lb = newWeight, let ask = checkWeight(lb) { question = ask } else { save() }
                     }
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(Theme.text(17, .semibold))
                         .foregroundStyle(isDirty ? Palette.green : Palette.inkSecondary.opacity(0.5))
                         .disabled(!isDirty)
                 }
@@ -89,15 +93,15 @@ struct DayDetailSheet: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(day.date, format: .dateTime.weekday(.wide).month(.wide).day())
-                .font(.system(size: 24, weight: .light, design: .serif))
+                .font(Theme.slab(24))
             Text(isToday ? "Today" : relativeLabel)
                 .font(Theme.secondaryFont)
-                .foregroundStyle(Palette.inkSecondary)
+                .foregroundStyle(Palette.onFieldSoft)
         }
+        .foregroundStyle(Palette.onField)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Theme.gutter)
-        .padding(.top, 8)
-        .padding(.bottom, 24)
+        .padding(.vertical, 16)
     }
 
     private var relativeLabel: String {
@@ -125,21 +129,21 @@ struct DayDetailSheet: View {
             Text(unit)
                 .font(Theme.secondaryFont)
                 .foregroundStyle(Palette.inkSecondary)
-                .frame(width: 28, alignment: .leading)
+                .fixedSize()
             if let onDelete {
                 Button(action: { Haptics.warn(); onDelete() }) {
                     Image(systemName: "trash")
-                        .foregroundStyle(Palette.rust.opacity(0.7))
-                        .frame(width: 32, height: 32)
+                        .foregroundStyle(Palette.rust)
+                        .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Delete \(label.lowercased())")
             } else {
-                Color.clear.frame(width: 32, height: 32)
+                Color.clear.frame(width: 44, height: 44)
             }
         }
         .padding(.horizontal, Theme.gutter)
-        .frame(height: 64)
+        .frame(minHeight: 64)
     }
 
     /// The calorie field's placeholder ("1940") was leaking into the protein field too,
@@ -164,13 +168,13 @@ struct DayDetailSheet: View {
                 .foregroundStyle(Palette.inkSecondary)
         }
         .padding(.horizontal, Theme.gutter)
-        .frame(height: 56)
+        .frame(minHeight: 56)
     }
 
     private var sourceFooter: some View {
-        Text(settings.demoMode ? "Demo data. Edits are local." : "Edits sync to Apple Health at this date.")
-            .font(.system(size: 12))
-            .foregroundStyle(Palette.inkSecondary)
+        Text(settings.demoMode ? "Sample data. Your changes stay in the app." : "Changes are saved to Apple Health on this day.")
+            .font(Theme.text(12, .regular))
+            .foregroundStyle(Palette.onField)
             .padding(.horizontal, Theme.gutter)
             .padding(.top, 24)
     }

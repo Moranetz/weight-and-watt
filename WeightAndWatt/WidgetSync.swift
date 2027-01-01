@@ -13,9 +13,15 @@ enum WidgetSync {
         let tdee: Int?
         let weightDelta: Double
         let weightSeries: [Double]
+        let weightUnit: String
+        let energyUnit: String
+        /// Today's weigh-in as the dial says it. Missing until there is one.
+        let onTheScale: String?
+        let pretzel: Bool
     }
 
-    static func push(snapshots: [DailySnapshot], stepGoal: Int, deficitTarget: Int, smoothing: Int, cutoffHour: Int) {
+    static func push(snapshots: [DailySnapshot], stepGoal: Int, deficitTarget: Int, smoothing: Int, cutoffHour: Int,
+                     weightUnit: WeightUnit, energyUnit: EnergyUnit, onTheScale: String?, pretzel: Bool) {
         let trend = Trend.compute(snapshots, window: smoothing)
         let today = snapshots.last
         let tdee = trend.estimatedTDEE
@@ -29,7 +35,8 @@ enum WidgetSync {
 
         let payload = Payload(date: Date(), cutoffHour: cutoffHour, calGap: calGap, target: target,
                               inDeficit: (calGap ?? 1) <= 0, stepsMet: stepsMet, tdee: tdee,
-                              weightDelta: weightDelta, weightSeries: series)
+                              weightDelta: weightDelta, weightSeries: series,
+                              weightUnit: weightUnit.rawValue, energyUnit: energyUnit.rawValue, onTheScale: onTheScale, pretzel: pretzel)
         guard let url = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: "group.com.melmarion.weightandwatt")?
             .appendingPathComponent("widget.json") else { return }

@@ -17,28 +17,23 @@ struct SettingsView: View {
                 #endif
                 topBar
                 healthBlock
-                Hairline()
                 section("Units")
                 unitsBlock
-                Hairline()
                 section("Goals")
                 goalsBlock
-                Hairline()
                 section("Macros")
                 macrosBlock
-                Hairline()
                 section("Appearance")
                 appearanceBlock
-                Hairline()
                 section("Reminders")
                 reminderBlock
-                Hairline()
                 section("Data")
                 dataBlock
                 Spacer(minLength: 60)
             }
         }
-        .background(SunWash())
+        .background(BlueField())
+        .preferredColorScheme(.light)
         .foregroundStyle(Palette.ink)
     }
 
@@ -51,8 +46,10 @@ struct SettingsView: View {
                 Haptics.tap()
                 dismiss()
             }
-            .font(.system(size: 17, weight: .medium))
+            .font(Theme.text(17, .semibold))
+            .frame(minHeight: 44)
         }
+        .foregroundStyle(Palette.onField)
         .padding(.horizontal, Theme.gutter)
         .padding(.top, 12)
         .padding(.bottom, 24)
@@ -60,7 +57,7 @@ struct SettingsView: View {
 
     private func section(_ title: String) -> some View {
         HStack {
-            Text(title).sectionLabel()
+            Text(title).sectionLabel(onField: true)
             Spacer()
         }
         .padding(.horizontal, Theme.gutter)
@@ -74,13 +71,13 @@ struct SettingsView: View {
         VStack(spacing: 14) {
             HStack(spacing: 10) {
                 Image(systemName: settings.paused ? "pause.circle.fill" : "play.circle.fill")
-                    .font(.system(size: 22))
+                    .font(Theme.text(22, .regular))
                     .foregroundStyle(settings.paused ? Palette.rust : Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vacation mode")
-                        .font(.system(size: 16, weight: .medium))
-                    Text(settings.paused ? "Protein warning hidden. Your number still updates" : "Active, TDEE updates daily")
-                        .font(.system(size: 13))
+                        .font(Theme.text(16, .medium))
+                    Text(settings.paused ? "Protein warning hidden. Your number still updates" : "Hides the protein warning while you\u{2019}re away")
+                        .font(Theme.text(13, .regular))
                         .foregroundStyle(Palette.inkSecondary)
                 }
                 Spacer()
@@ -88,13 +85,13 @@ struct SettingsView: View {
             }
             HStack(spacing: 12) {
                 Image(systemName: "heart.text.square.fill")
-                    .font(.system(size: 22))
-                    .foregroundStyle(Palette.brassDeep)
+                    .font(Theme.text(22, .regular))
+                    .foregroundStyle(Palette.crustDeep)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Apple Health")
-                        .font(.system(size: 16, weight: .medium))
+                        .font(Theme.text(16, .medium))
                     Text(healthStatus)
-                        .font(.system(size: 13))
+                        .font(Theme.text(13, .regular))
                         .foregroundStyle(Palette.inkSecondary)
                 }
                 Spacer()
@@ -106,11 +103,11 @@ struct SettingsView: View {
                         Task { await health.requestAuthorization() }
                     }
                 }
-                .font(.system(size: 14, weight: .medium))
+                .font(Theme.text(14, .medium))
                 .disabled(health.auth == .requesting || health.auth == .unavailable)
             }
             HStack {
-                Text("Use demo data")
+                Text("Show sample data")
                     .font(Theme.labelFont)
                 Spacer()
                 Toggle("", isOn: $settings.demoMode)
@@ -153,7 +150,7 @@ struct SettingsView: View {
                        dec: { settings.dailyDeficitTarget = max(0, settings.dailyDeficitTarget - 50) })
             divider
             stepperRow(label: "Smoothing",
-                       value: "\(settings.smoothingDays) d",
+                       value: "\(settings.smoothingDays) days",
                        inc: { settings.smoothingDays = min(21, settings.smoothingDays + 1) },
                        dec: { settings.smoothingDays = max(3, settings.smoothingDays - 1) })
             divider
@@ -176,7 +173,7 @@ struct SettingsView: View {
                 Spacer()
                 Toggle("", isOn: $settings.showMacros).labelsHidden()
             }
-            .frame(height: 48)
+            .frame(minHeight: 48)
             if settings.showMacros {
                 divider
                 segmentedRow(label: "Activity",
@@ -187,9 +184,9 @@ struct SettingsView: View {
                            value: String(format: "%.1f g", settings.proteinPerKg),
                            inc: { settings.proteinPerKg = min(2.4, settings.proteinPerKg + 0.1) },
                            dec: { settings.proteinPerKg = max(0.8, settings.proteinPerKg - 0.1) })
-                Text("Sedentary 1.2 / Active 1.6 / Athlete 2.2 g/kg per Hector & Phillips (Int J Sport Nutr Exerc Metab, 2018), ISSN Position Stand 2017, Helms 2014. Activity preset writes to the per-kg stepper; tweak below if needed. Not medical advice; lower for kidney disease.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Palette.inkSecondary.opacity(0.8))
+                Text("Protein a day for each kilogram you weigh: 1.2 g if you\u{2019}re sedentary, 1.6 if you\u{2019}re active, 2.2 for an athlete. From Hector & Phillips (2018), the ISSN position stand (2017) and Helms (2014). Not medical advice. Aim lower if you have kidney disease.")
+                    .font(Theme.text(11, .regular))
+                    .foregroundStyle(Palette.inkSecondary)
                     .padding(.top, 12)
                     .padding(.bottom, 4)
             }
@@ -226,7 +223,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            .frame(height: 48)
+            .frame(minHeight: 48)
             divider
             segmentedRow(label: "Card shape",
                          selection: Binding(get: { settings.cardShape }, set: { settings.cardShape = $0 }),
@@ -269,11 +266,11 @@ struct SettingsView: View {
                 }))
                     .labelsHidden()
             }
-            .frame(height: 48)
+            .frame(minHeight: 48)
             if reminderDenied {
                 Text("Notifications are off for Weight & Watt, so the reminder cannot arrive. Settings, then Weight & Watt, will turn them on.")
                     .font(Theme.secondaryFont)
-                    .foregroundStyle(Palette.rustInk)
+                    .foregroundStyle(Palette.rust)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, 8)
@@ -307,10 +304,10 @@ struct SettingsView: View {
                 ShareLink(item: Exporter.csv(settings.demoMode ? (DemoStore.shared.load() ?? MockData.ninetyDays()) : health.snapshots, sample: settings.demoMode),
                           preview: SharePreview(Exporter.name(sample: settings.demoMode))) {
                     Text("Share")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(Theme.text(14, .medium))
                 }
             }
-            .frame(height: 48)
+            .frame(minHeight: 48)
             #if DEBUG
             divider
             HStack {
@@ -321,10 +318,10 @@ struct SettingsView: View {
                     Haptics.tap()
                     Task { await health.seedDemoSamples() }
                 }
-                .font(.system(size: 14, weight: .medium))
+                .font(Theme.text(14, .medium))
                 .disabled(health.auth != .authorized)
             }
-            .frame(height: 48)
+            .frame(minHeight: 48)
             #endif
         }
         .padding(.vertical, 10)
@@ -337,65 +334,60 @@ struct SettingsView: View {
 
     private var divider: some View {
         Rectangle()
-            .fill(Palette.ink.opacity(0.06))
+            .fill(Palette.inkFaint.opacity(0.5))
             .frame(height: Theme.hairline)
     }
 
     private func segmentedRow<T: Hashable & Identifiable>(label: String, selection: Binding<T>, options: [T], title: @escaping (T) -> String) -> some View {
-        HStack {
-            Text(label)
-                .font(Theme.labelFont)
-            Spacer()
-            HStack(spacing: 4) {
+        let buttons = Group {
                 ForEach(options) { opt in
                     Button {
                         Haptics.soft()
                         selection.wrappedValue = opt
                     } label: {
                         Text(title(opt))
-                            .font(.system(size: 13, weight: .medium))
-                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .font(Theme.text(13, .medium))
+                            .lineLimit(1).fixedSize()
+                            .padding(.horizontal, 9).padding(.vertical, 7)
                             .background(
                                 Capsule()
-                                    .fill(selection.wrappedValue == opt ? Palette.ink.opacity(0.08) : .clear)
+                                    .fill(selection.wrappedValue == opt ? Palette.gold : .clear)
                             )
-                            .foregroundStyle(selection.wrappedValue == opt ? .primary : Palette.inkSecondary)
+                            .foregroundStyle(Palette.ink)
                     }
                     .buttonStyle(.plain)
                 }
             }
+        return ViewThatFits(in: .horizontal) {
+            HStack { Text(label).font(Theme.labelFont).fixedSize(); Spacer(minLength: 8); HStack(spacing: 2) { buttons } }
+            VStack(alignment: .leading, spacing: 4) { Text(label).font(Theme.labelFont); HStack(spacing: 2) { buttons } }
+            VStack(alignment: .leading, spacing: 4) { Text(label).font(Theme.labelFont); buttons }.padding(.vertical, 8)
         }
-        .frame(height: 48)
+        .frame(minHeight: 48)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func stepperRow(label: String, value: String, inc: @escaping () -> Void, dec: @escaping () -> Void) -> some View {
-        HStack {
-            Text(label)
-                .font(Theme.labelFont)
-            Spacer()
-            Text(value)
-                .font(Theme.valueFont)
-                .foregroundStyle(Palette.inkSecondary)
-                .padding(.trailing, 12)
-            HStack(spacing: 0) {
-                Button { Haptics.soft(); dec() } label: {
-                    Image(systemName: "minus")
-                        .frame(width: 36, height: 32)
-                        .contentShape(Rectangle())
-                }
-                Rectangle().fill(Palette.ink.opacity(0.1)).frame(width: Theme.hairline, height: 20)
-                Button { Haptics.soft(); inc() } label: {
-                    Image(systemName: "plus")
-                        .frame(width: 36, height: 32)
-                        .contentShape(Rectangle())
-                }
+        let name = Text(label).font(Theme.labelFont).lineLimit(1)
+        let number = Text(value).font(Theme.valueFont).foregroundStyle(Palette.inkSecondary).lineLimit(1)
+        let buttons = HStack(spacing: 0) {
+            Button { Haptics.soft(); dec() } label: {
+                Image(systemName: "minus").frame(width: 44, height: 44).contentShape(Rectangle())
             }
-            .background(
-                Capsule().fill(Palette.ink.opacity(0.06))
-            )
-            .buttonStyle(.plain)
+            .accessibilityLabel("Lower \(label.lowercased())")
+            Rectangle().fill(Palette.inkFaint).frame(width: Theme.hairline, height: 20)
+            Button { Haptics.soft(); inc() } label: {
+                Image(systemName: "plus").frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Raise \(label.lowercased())")
         }
-        .frame(height: 56)
+        .background(Capsule().fill(Palette.paperDeep))
+        .buttonStyle(.plain)
+        return ViewThatFits(in: .horizontal) {
+            HStack { name; Spacer(minLength: 8); number.padding(.trailing, 8); buttons }
+            VStack(alignment: .leading, spacing: 6) { name; HStack { number; Spacer(minLength: 8); buttons } }.padding(.vertical, 8)
+        }
+        .frame(minHeight: 56)
     }
 
     private var healthStatus: String {

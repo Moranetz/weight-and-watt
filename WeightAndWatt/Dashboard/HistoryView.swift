@@ -39,13 +39,13 @@ struct HistoryView: View {
                                 } header: {
                                     HStack {
                                         Text("Week of \(group.weekStart, format: .dateTime.month(.abbreviated).day())")
-                                            .sectionLabel()
+                                            .sectionLabel(onField: true)
                                         Spacer()
                                     }
                                     .padding(.horizontal, Theme.gutter)
                                     .padding(.top, 24)
                                     .padding(.bottom, 8)
-                                    .background(Palette.paper)
+                                    .background(Palette.field)
                                 }
                             }
                         }
@@ -61,7 +61,7 @@ struct HistoryView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
-        .background(SunWash())
+        .background(BlueField())
         .foregroundStyle(Palette.ink)
     }
 
@@ -74,26 +74,29 @@ struct HistoryView: View {
                 Haptics.tap()
                 dismiss()
             }
-            .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(Palette.green)
+            .font(Theme.text(17, .medium))
+            .foregroundStyle(Palette.onField)
+            .frame(minHeight: 44)
         }
+        .foregroundStyle(Palette.onField)
         .padding(.horizontal, Theme.gutter)
-        .padding(.top, 12)
+        .padding(.top, 16)
         .padding(.bottom, 20)
     }
 
     private var noHistoryYet: some View {
         VStack(spacing: 10) {
             Text("No history yet")
-                .font(.system(.title2, design: .serif).weight(.light))
+                .font(Theme.slab(24))
             Text("Weigh-ins and calories you log will show up here, one row per day.")
                 .font(Theme.secondaryFont)
-                .foregroundStyle(Palette.inkSecondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
         }
+        .padding(20)
         .frame(maxWidth: .infinity)
-        .padding(.top, 100)
+        .paperCard()
+        .padding(.horizontal, Theme.gutter)
+        .padding(.top, 20)
     }
 
     private struct Group: Identifiable {
@@ -129,23 +132,24 @@ struct HistoryView: View {
                     Text(day.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
                         .font(Theme.labelFont)
                     Text(relativeLabel(for: day.date))
-                        .font(.system(size: 11).monospacedDigit())
-                        .foregroundStyle(Palette.inkSecondary.opacity(0.7))
+                        .font(Theme.text(11, .regular))
+                        .foregroundStyle(Palette.inkSecondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(weightStr)
                         .font(Theme.valueFont)
                     Text(day.caloriesEaten.map { settings.energyUnit.fromKcal($0).formatted() } ?? "—")
-                        .font(.system(size: 13).monospacedDigit())
+                        .font(Theme.text(13, .regular))
                         .foregroundStyle(Palette.inkSecondary)
                 }
-                .frame(width: 80, alignment: .trailing)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .frame(width: 84, alignment: .trailing)
                 gapBadge(gap)
                     .frame(width: 64, alignment: .trailing)
             }
             .padding(.horizontal, Theme.gutter)
-            .frame(height: 64)
+            .frame(minHeight: 64)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableRowStyle())
@@ -156,12 +160,13 @@ struct HistoryView: View {
         if let gap {
             let signed = gap >= 0 ? "+\(gap)" : "−\(abs(gap))"
             Text(signed)
-                .font(.system(size: 13, weight: .medium).monospacedDigit())
-                .foregroundStyle(gap <= 0 ? Color.accentColor : Palette.inkSecondary)
+                .font(Theme.text(13, .medium))
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .foregroundStyle(gap <= 0 ? Palette.green : Palette.red)
         } else {
             Text("—")
-                .font(.system(size: 13).monospacedDigit())
-                .foregroundStyle(Palette.inkSecondary.opacity(0.4))
+                .font(Theme.text(13, .regular))
+                .foregroundStyle(Palette.inkSecondary)
         }
     }
 

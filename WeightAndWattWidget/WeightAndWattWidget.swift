@@ -11,6 +11,10 @@ struct WeightAndWattEntry: TimelineEntry {
     let tdee: Int?
     let weightDelta: Double
     let weightSeries: [Double]
+    var weightUnit = WeightUnit.lb
+    var energyUnit = EnergyUnit.kcal
+    var onTheScale: String? = nil
+    var pretzel = false
 }
 
 struct WeightAndWattProvider: TimelineProvider {
@@ -29,7 +33,8 @@ struct WeightAndWattProvider: TimelineProvider {
     private func sample() -> WeightAndWattEntry {
         WeightAndWattEntry(date: Date(), calGap: -68, target: 1578, inDeficit: true,
                       stepsMet: true, tdee: 1818, weightDelta: -0.2,
-                      weightSeries: [181.0, 180.9, 180.8, 180.6, 180.5, 180.4, 180.3, 180.2, 180.1, 180.0])
+                      weightSeries: [181.0, 180.9, 180.8, 180.6, 180.5, 180.4, 180.3, 180.2, 180.1, 180.0],
+                      onTheScale: "+2.3 lb, mostly water", pretzel: true)
     }
 
     private func loadFromGroup() -> WeightAndWattEntry? {
@@ -41,7 +46,11 @@ struct WeightAndWattProvider: TimelineProvider {
         return WeightAndWattEntry(date: decoded.date, calGap: decoded.isToday ? decoded.calGap : nil, target: decoded.target,
                              inDeficit: decoded.isToday && decoded.inDeficit, stepsMet: decoded.isToday && decoded.stepsMet,
                              tdee: decoded.tdee, weightDelta: decoded.weightDelta,
-                             weightSeries: decoded.weightSeries)
+                             weightSeries: decoded.weightSeries,
+                             weightUnit: decoded.weightUnit.flatMap(WeightUnit.init) ?? .lb,
+                             energyUnit: decoded.energyUnit.flatMap(EnergyUnit.init) ?? .kcal,
+                             onTheScale: decoded.isToday ? decoded.onTheScale : nil,
+                             pretzel: decoded.isToday && decoded.pretzel == true)
     }
 }
 
@@ -55,6 +64,11 @@ struct WidgetPayload: Codable {
     let tdee: Int?
     let weightDelta: Double
     let weightSeries: [Double]
+    // Missing in a file written by an older version of the app.
+    let weightUnit: String?
+    let energyUnit: String?
+    let onTheScale: String?
+    let pretzel: Bool?
 
     /// The gap and steps belong to the day they were saved. After the day turns over they are blank.
     var isToday: Bool {
@@ -75,64 +89,62 @@ struct WeightAndWattWidgetEntryView: View {
         }
     }
 
-    private var calGapText: String {
-        entry.calGap.map { $0 <= 0 ? "−\(abs($0))" : "+\($0)" } ?? "—"
+    private func energy(_ kcal: Int) -> String { entry.energyUnit.fromKcal(kcal).formatted() }
+
+    private var gapNote: String {
+        guard let gap = entry.calGap else { return entry.tdee == nil ? "No estimate yet" : "Nothing from today yet" }
+        let unit = entry.energyUnit == .kJ ? "kJ" : "calories"
+        return gap > 0 ? "\(unit) over target" : "\(unit) left today"
+    }
+
+    private var weightNote: String {
+        if let today = entry.onTheScale { return today }
+        let change = entry.weightUnit.fromPounds(entry.weightDelta)
+        return String(format: "%@%.1f %@ this week", change < 0 ? "−" : "+", abs(change), entry.weightUnit.label)
+    }
+
+    private var today: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .top) {
+                Text(entry.calGap.map { energy(abs($0)) } ?? "—")
+                    .font(.custom("Rockwell-Bold", fixedSize: 40))
+                    .foregroundStyle((entry.calGap ?? 0) > 0 ? Palette.gold : Palette.onField)
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                Spacer(minLength: 4)
+                if entry.pretzel { Pretzel(width: 44).padding(.top, 2) }
+            }
+            Text(gapNote).font(.system(size: 14, weight: .semibold)).minimumScaleFactor(0.8)
+            Spacer(minLength: 4)
+            Text(weightNote).font(.system(size: 14, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(Palette.onField)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var small: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Cal gap").font(.system(size: 10, weight: .medium)).tracking(0.5).foregroundStyle(.secondary)
-                Spacer()
-                Image(systemName: entry.stepsMet ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 12))
-                    .foregroundStyle(entry.stepsMet ? Color.accentColor : .secondary.opacity(0.5))
-            }
-            Text(calGapText)
-                .font(.system(size: 36, weight: .light, design: .serif).monospacedDigit())
-                .foregroundStyle(entry.inDeficit ? Color.accentColor : .primary)
-            Text("\(entry.tdee.map(String.init) ?? "—") maint.")
-                .font(.system(size: 11).monospacedDigit())
-                .foregroundStyle(.secondary)
-            Spacer()
-            HStack(spacing: 4) {
-                Image(systemName: entry.weightDelta < 0 ? "arrow.down" : "arrow.up")
-                    .font(.system(size: 9))
-                Text(String(format: "%.1f lb 7d", abs(entry.weightDelta)))
-                    .font(.system(size: 11).monospacedDigit())
-            }
-            .foregroundStyle(entry.weightDelta < 0 ? Color.accentColor : .secondary)
-        }
-        .padding(12)
-        .containerBackground(for: .widget) { Color(.systemBackground) }
+        today.containerBackground(for: .widget) { Palette.field }
     }
 
     private var medium: some View {
-        HStack(spacing: 14) {
-            small.frame(width: 130)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Quick log").font(.system(size: 10, weight: .medium)).tracking(0.5).foregroundStyle(.secondary)
-                quickButton(label: "+250 cal", intent: QuickAddCalories(amount: 250))
-                quickButton(label: "+500 cal", intent: QuickAddCalories(amount: 500))
-                quickButton(label: "Weigh-in", intent: QuickWeighIn())
-                Spacer(minLength: 0)
-                Text("Maint \(entry.tdee.map(String.init) ?? "—") kcal")
-                    .font(.system(size: 10).monospacedDigit())
-                    .foregroundStyle(.secondary.opacity(0.7))
+        HStack(spacing: 16) {
+            today
+            VStack(spacing: 7) {
+                quickButton(label: "+250 kcal", intent: QuickAddCalories(amount: 250))
+                quickButton(label: "+500 kcal", intent: QuickAddCalories(amount: 500))
+                quickButton(label: "Weigh in", intent: QuickWeighIn())
             }
+            .frame(width: 118)
         }
-        .padding(12)
-        .containerBackground(for: .widget) { Color(.systemBackground) }
+        .containerBackground(for: .widget) { Palette.field }
     }
 
     private func quickButton<I: AppIntent>(label: String, intent: I) -> some View {
         Button(intent: intent) {
             Text(label)
-                .font(.system(size: 12, weight: .medium))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(Color.primary.opacity(0.08)))
-                .foregroundStyle(.primary)
+                .font(.system(size: 14, weight: .bold))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Palette.gold, in: RoundedRectangle(cornerRadius: 9))
+                .foregroundStyle(Palette.ink)
         }
         .buttonStyle(.plain)
     }
@@ -146,7 +158,7 @@ struct WeightAndWattWidget: Widget {
             WeightAndWattWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Weight & Watt")
-        .description("Today's cal gap and weight trend.")
+        .description("What's left to eat today, and what the scale said.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

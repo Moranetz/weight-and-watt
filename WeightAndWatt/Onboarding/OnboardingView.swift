@@ -7,7 +7,7 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            SunWash().ignoresSafeArea()
+            BlueField().ignoresSafeArea()
             VStack(spacing: 0) {
                 Spacer(minLength: 40)
                 content
@@ -17,7 +17,8 @@ struct OnboardingView: View {
                     .padding(.bottom, 32)
             }
         }
-        .foregroundStyle(Palette.ink)
+        .foregroundStyle(Palette.onField)
+        .preferredColorScheme(.light)
     }
 
     @ViewBuilder
@@ -32,78 +33,69 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(spacing: 16) {
-            HStack(spacing: 22) {
-                Image(systemName: "scalemass.fill")
-                    .font(.system(size: 22))
-                    .foregroundStyle(Palette.green)
-                Image(systemName: "gauge.medium")
-                    .font(.system(size: 22))
-                    .foregroundStyle(Palette.brassDeep)
-            }
-            .padding(.bottom, 4)
+            BathroomScale(top: "+4 LB", bottom: "MOSTLY WATER", pretzel: true)
+                .frame(maxWidth: 300)
+                .accessibilityHidden(true)
             Text("Weight & Watt")
-                .font(.system(size: 56, weight: .light, design: .serif))
-            Text("A maintenance number that updates itself.")
-                .font(.system(size: 17))
-                .foregroundStyle(Palette.inkSecondary)
+                .font(Theme.slab(38))
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-            Text("Eaten calories ± your weight trend = your real TDEE. Read from Apple Health, written back when you log.")
-                .font(.system(size: 14))
-                .foregroundStyle(Palette.inkSecondary.opacity(0.8))
+            Text("Find out what you really burn in a day, from what you eat and which way the scale goes.")
+                .font(Theme.text(18))
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-                .padding(.top, 8)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 28)
         }
     }
 
     private var stepGoalPicker: some View {
         VStack(spacing: 24) {
             Text("Step goal")
-                .font(.system(size: 28, weight: .light, design: .serif))
+                .font(Theme.slab(28))
             Text("\(settings.stepGoal.formatted())")
-                .font(.system(size: 64, weight: .light, design: .serif).monospacedDigit())
+                .font(Theme.slab(64))
             HStack(spacing: 24) {
                 Button { Haptics.soft(); settings.stepGoal = max(2000, settings.stepGoal - 500) } label: {
-                    Image(systemName: "minus").font(.system(size: 18)).frame(width: 56, height: 56)
-                        .background(Circle().fill(Palette.ink.opacity(0.06)))
+                    Image(systemName: "minus").font(.system(size: 20, weight: .bold)).foregroundStyle(Palette.ink).frame(width: 64, height: 56)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.gold))
                 }
                 Button { Haptics.soft(); settings.stepGoal = min(20000, settings.stepGoal + 500) } label: {
-                    Image(systemName: "plus").font(.system(size: 18)).frame(width: 56, height: 56)
-                        .background(Circle().fill(Palette.ink.opacity(0.06)))
+                    Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(Palette.ink).frame(width: 64, height: 56)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.gold))
                 }
             }
             .buttonStyle(.plain)
             Text("Pick a number you can reach on most days.")
-                .font(.system(size: 13))
-                .foregroundStyle(Palette.inkSecondary)
+                .font(Theme.text(16))
+                .foregroundStyle(Palette.onField)
         }
     }
 
     private var deficitPicker: some View {
         VStack(spacing: 24) {
-            Text("Daily deficit")
-                .font(.system(size: 28, weight: .light, design: .serif))
+            Text("Eat this much less than you burn")
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 28)
+                .font(Theme.slab(28))
             HStack(alignment: .lastTextBaseline) {
                 Text("\(settings.energyUnit.fromKcal(settings.dailyDeficitTarget))")
-                    .font(.system(size: 64, weight: .light, design: .serif).monospacedDigit())
+                    .font(Theme.slab(64))
                 Text(settings.energyUnit.label)
-                    .font(.system(size: 17)).foregroundStyle(Palette.inkSecondary)
+                    .font(Theme.text(17, .regular)).foregroundStyle(Palette.onField)
             }
             HStack(spacing: 24) {
                 Button { Haptics.soft(); settings.dailyDeficitTarget = max(0, settings.dailyDeficitTarget - 50) } label: {
-                    Image(systemName: "minus").font(.system(size: 18)).frame(width: 56, height: 56)
-                        .background(Circle().fill(Palette.ink.opacity(0.06)))
+                    Image(systemName: "minus").font(.system(size: 20, weight: .bold)).foregroundStyle(Palette.ink).frame(width: 64, height: 56)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.gold))
                 }
                 Button { Haptics.soft(); settings.dailyDeficitTarget = min(1000, settings.dailyDeficitTarget + 50) } label: {
-                    Image(systemName: "plus").font(.system(size: 18)).frame(width: 56, height: 56)
-                        .background(Circle().fill(Palette.ink.opacity(0.06)))
+                    Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(Palette.ink).frame(width: 64, height: 56)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.gold))
                 }
             }
             .buttonStyle(.plain)
-            Text("0 = maintenance. 240 ≈ 0.5 lb/wk loss. 500 ≈ 1 lb/wk.")
-                .font(.system(size: 13))
-                .foregroundStyle(Palette.inkSecondary)
+            Text("0 keeps your weight where it is. 250 is about half a pound a week, 500 about a pound.")
+                .font(Theme.text(16))
+                .foregroundStyle(Palette.onField)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
         }
@@ -111,23 +103,23 @@ struct OnboardingView: View {
 
     private var connect: some View {
         VStack(spacing: 16) {
-            Image(systemName: "heart.text.square.fill")
-                .font(.system(size: 48))
-                .foregroundStyle(Palette.brassDeep)
+            Image(systemName: "heart.fill")
+                .font(.system(size: 56))
+                .foregroundStyle(Palette.red)
             Text("Connect Apple Health")
-                .font(.system(size: 28, weight: .light, design: .serif))
+                .font(Theme.slab(28))
             Text("Weight & Watt reads steps, weight, and dietary energy. It writes weigh-ins and meals you log here back to Health.")
-                .font(.system(size: 14))
-                .foregroundStyle(Palette.inkSecondary)
+                .font(Theme.text(17))
+                .foregroundStyle(Palette.onField)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
-            Button("Skip for now (use demo)") {
+            Button {
                 Haptics.tap()
                 settings.demoMode = true
                 finish()
+            } label: {
+                Text("Look around with sample data").underline().font(Theme.text(16, .semibold)).frame(minHeight: 44)
             }
-            .font(.system(size: 13))
-            .foregroundStyle(Palette.inkSecondary)
             .padding(.top, 12)
         }
     }
@@ -136,7 +128,7 @@ struct OnboardingView: View {
         HStack(spacing: 8) {
             ForEach(0..<4, id: \.self) { i in
                 Circle()
-                    .fill(i == page ? Palette.ink.opacity(0.7) : Palette.ink.opacity(0.15))
+                    .fill(i == page ? Palette.gold : Palette.onField.opacity(0.4))
                     .frame(width: 6, height: 6)
             }
         }
@@ -157,16 +149,9 @@ struct OnboardingView: View {
             }
         } label: {
             Text(page < 3 ? "Continue" : "Connect")
-                .font(.system(size: 16, weight: .semibold))
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(
-                    Capsule().fill(Color.accentColor)
-                )
-                .foregroundStyle(Color.white)
-                .padding(.horizontal, 32)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(GoldButton())
+        .padding(.horizontal, 28)
     }
 
     private func finish() {

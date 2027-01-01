@@ -58,13 +58,12 @@ struct DashboardView: View {
                         if showEmptyState {
                             emptyState
                         } else {
-                            timeframePicker
-                            calGapHero
+                            scaleHero
+                            foodCard
                             todayCard
                             weightTrend
-                            maintenanceHero
+                            maintenanceCard
                                 .id("maintenanceHero")
-                            projectedRow
                         }
                         Spacer(minLength: 60)
                     }
@@ -92,8 +91,11 @@ struct DashboardView: View {
                     .id(undo.id)
             }
         }
-        .background(SunWash())
+        .background(BlueField())
+        // Keeps the clock on blue when cards scroll under it.
+        .overlay(alignment: .top) { Color.clear.frame(height: 0).background(Palette.field, ignoresSafeAreaEdges: .top) }
         .foregroundStyle(Palette.ink)
+        .preferredColorScheme(.light)
         .sheet(isPresented: $showingSettings) {
             SettingsView()
                 .environmentObject(settings)
@@ -125,7 +127,7 @@ struct DashboardView: View {
         }
         .sheet(isPresented: $showingWeighIn) {
             WeighInSheet(unit: settings.weightUnit, check: { weighInQuestion($0, on: allSnapshots.last?.date ?? Date()) }) { newWeight in logWeight(newWeight) }
-                .presentationDetents([.height(280)])
+                .presentationDetents([.height(300), .large])
         }
         .sheet(isPresented: $showingCalories) {
             CaloriesSheet(
@@ -134,7 +136,7 @@ struct DashboardView: View {
                 avgLast7: avgLast7Calories,
                 unit: settings.energyUnit
             ) { newCals in logCalories(newCals) }
-                .presentationDetents([.height(340)])
+                .presentationDetents([.height(390), .large])
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -154,6 +156,8 @@ struct DashboardView: View {
         }
         .onChange(of: settings.stepGoal) { _, _ in pushWidget() }
         .onChange(of: settings.dailyDeficitTarget) { _, _ in pushWidget() }
+        .onChange(of: settings.weightUnit) { _, _ in pushWidget() }
+        .onChange(of: settings.energyUnit) { _, _ in pushWidget() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             nowTick = Date()
         }
@@ -187,7 +191,11 @@ struct DashboardView: View {
             stepGoal: settings.stepGoal,
             deficitTarget: settings.dailyDeficitTarget,
             smoothing: settings.smoothingDays,
-            cutoffHour: settings.dayCutoffHour
+            cutoffHour: settings.dayCutoffHour,
+            weightUnit: settings.weightUnit,
+            energyUnit: settings.energyUnit,
+            onTheScale: reading.latestDate == allSnapshots.last?.date && reading.changeLb != nil ? "\(dialTop(reading)), \(dialBottom(reading))".lowercased() : nil,
+            pretzel: reading.verdict == .mostlyWater && (reading.changeLb ?? 0) > 0
         )
     }
 
@@ -205,79 +213,81 @@ struct DashboardView: View {
         }
         return health.auth == .authorized
             ? "Log a weigh-in or a meal below, or wait for today's steps to sync."
-            : "Weight & Watt reads your steps, weight, and dietary energy from Health to compute your real maintenance number."
+            : "Weight & Watt reads your steps, weight, and dietary energy from Health to work out what you really burn."
     }
 
     /// Every number on the screen is made up in demo mode, so the screen has to say so.
     private var sampleDataNote: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Text("Sample data, not yours.")
-                .foregroundStyle(Palette.inkSecondary)
-            Button("Use Apple Health") {
+                .foregroundStyle(Palette.onField)
+            Button {
                 Haptics.tap()
                 settings.demoMode = false
                 Task { await health.requestAuthorization() }
+            } label: {
+                Text("Use Apple Health").underline().frame(minHeight: 44)
             }
-            .fontWeight(.semibold)
-            .foregroundStyle(Palette.ink)
-            Spacer()
+            .foregroundStyle(Palette.gold)
+            Spacer(minLength: 0)
         }
-        .font(.system(size: 13))
+        .font(Theme.text(15, .semibold))
         .padding(.horizontal, Theme.gutter)
-        .padding(.bottom, 8)
     }
 
     private var emptyState: some View {
         VStack(spacing: 18) {
-            Text(emptyStateHeading)
-                .font(.system(.title2, design: .serif).weight(.light))
-            Text(emptyStateBody)
-                .font(Theme.secondaryFont)
-                .foregroundStyle(Palette.inkSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-            Button {
-                Haptics.tap()
-                if health.auth == .denied {
-                    health.openIOSSettings()
-                } else {
-                    Task { await health.requestAuthorization() }
+            BathroomScale(top: "HELLO", bottom: "STEP ON", pretzel: false)
+                .frame(maxWidth: 260)
+                .accessibilityHidden(true)
+            VStack(spacing: 12) {
+                Text(emptyStateHeading)
+                    .font(Theme.slab(24))
+                Text(emptyStateBody)
+                    .font(Theme.text(16))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let err = health.lastError {
+                    Text(err)
+                        .font(Theme.secondaryFont)
+                        .foregroundStyle(Palette.rust)
                 }
-            } label: {
-                Text(authButtonLabel)
-                    .font(.system(size: 15, weight: .medium))
-                    .padding(.horizontal, 24).padding(.vertical, 12)
-                    .background(Palette.greenField, in: Capsule())
-                    .foregroundStyle(Palette.green)
             }
-            .padding(.top, 4)
+            .padding(18)
+            .frame(maxWidth: .infinity)
+            .paperCard(corner: settings.cardShape.radius)
             if health.auth == .authorized && !health.savingRefused {
-                // Connected but nothing logged yet had no way to log anything from this
-                // screen — the entry sheets already exist, they just weren't reachable here.
-                HStack(spacing: 12) {
-                    Button("Log weigh-in") { Haptics.tap(); showingWeighIn = true }
-                    Button("Log calories") { Haptics.tap(); showingCalories = true }
+                Button("Weigh in") { Haptics.tap(); showingWeighIn = true }.buttonStyle(GoldButton())
+                HStack(spacing: 24) {
+                    linkButton("Log calories") { Haptics.tap(); showingCalories = true }
+                    linkButton(authButtonLabel) { Haptics.tap(); Task { await health.requestAuthorization() } }
                 }
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Palette.ink)
-                .padding(.top, 8)
+            } else {
+                Button(authButtonLabel) {
+                    Haptics.tap()
+                    if health.auth == .denied {
+                        health.openIOSSettings()
+                    } else {
+                        Task { await health.requestAuthorization() }
+                    }
+                }
+                .buttonStyle(GoldButton())
+                .disabled(health.auth == .requesting || health.auth == .unavailable)
             }
-            if let err = health.lastError {
-                Text(err)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Palette.rust.opacity(0.7))
-                    .padding(.horizontal, 32)
-            }
-            Button("Use demo data") {
+            linkButton("Look around with sample data") {
                 Haptics.soft()
                 settings.demoMode = true
             }
-            .font(Theme.secondaryFont)
-            .foregroundStyle(Palette.inkSecondary)
-            .padding(.top, 8)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 80)
+        .padding(.horizontal, Theme.gutter)
+        .padding(.top, 8)
+    }
+
+    private func linkButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).underline().font(Theme.text(16, .semibold)).foregroundStyle(Palette.onField).frame(minHeight: 44)
+        }
     }
 
     private var authButtonLabel: String {
@@ -291,44 +301,34 @@ struct DashboardView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(nowTick, format: .dateTime.weekday(.wide).month(.abbreviated).day())
-                .font(Theme.titleFont)
-            if settings.paused {
-                Text("PAUSED")
-                    .font(.system(size: 10, weight: .semibold))
-                    .tracking(1)
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Capsule().fill(Palette.rust.opacity(0.2)))
-                    .foregroundStyle(Palette.rust)
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(nowTick, format: .dateTime.weekday(.wide).month(.abbreviated).day())
+                    .font(Theme.slab(25))
+                    .foregroundStyle(Palette.onField)
+                    .fixedSize(horizontal: false, vertical: true)
+                if settings.paused {
+                    Text("On vacation").font(Theme.text(14, .semibold)).foregroundStyle(Palette.gold)
+                }
             }
-            Spacer()
-            Button {
-                Haptics.tap()
-                showingHistory = true
-            } label: {
-                Image(systemName: "list.bullet.rectangle")
-                    .font(.system(size: 18, weight: .regular))
-                    .foregroundStyle(Palette.inkSecondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("History")
-            Button {
-                Haptics.tap()
-                showingSettings = true
-            } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 19, weight: .regular))
-                    .foregroundStyle(Palette.inkSecondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Settings")
+            Spacer(minLength: 8)
+            headerButton("list.bullet.rectangle", "History") { showingHistory = true }
+            headerButton("slider.horizontal.3", "Settings") { showingSettings = true }
         }
         .padding(.horizontal, Theme.gutter)
-        .padding(.top, 12)
-        .padding(.bottom, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+    }
+
+    private func headerButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button { Haptics.tap(); action() } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Palette.onField)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
     }
 
     private var timeframePicker: some View {
@@ -339,132 +339,153 @@ struct DashboardView: View {
                     withAnimation(.snappy) { timeframe = tf }
                 } label: {
                     Text(tf.label)
-                        .font(.system(size: 12, weight: .medium))
-                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .font(Theme.text(14, .semibold))
+                        .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(
                             Capsule()
-                                .fill(timeframe == tf ? Palette.ink.opacity(0.08) : .clear)
+                                .fill(timeframe == tf ? Palette.gold : Palette.paperDeep)
                         )
-                        .foregroundStyle(timeframe == tf ? .primary : Palette.inkSecondary)
+                        .foregroundStyle(Palette.ink)
+                        .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("\(tf.rawValue) days")
+                .accessibilityAddTraits(timeframe == tf ? .isSelected : [])
             }
             Spacer()
         }
-        .padding(.horizontal, Theme.gutter)
-        .padding(.bottom, 14)
     }
 
-    // MARK: - Cal gap hero
+    // MARK: - The scale
 
-    private var calGapHero: some View {
-        let gap = calorieGapToday
-        let absGap = abs(gap)
-        let signed = gap >= 0 ? "+\(energyDisplay(absGap))" : "−\(energyDisplay(absGap))"
-        let inDeficit = gap <= 0
-        let canShow = trend.estimatedTDEE != nil
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Cal gap")
-                    .sectionLabel()
-                Spacer()
-                Text("eaten − target")
-                    .sectionLabel()
+    private var reading: ScaleReading { ScaleReading.read(allSnapshots, maintenance: trend.estimatedTDEE) }
+
+    private var scaleHero: some View {
+        let r = reading
+        return VStack(spacing: 12) {
+            Button { Haptics.tap(); showingWeighIn = true } label: {
+                BathroomScale(top: dialTop(r), bottom: dialBottom(r), pretzel: r.verdict == .mostlyWater && (r.changeLb ?? 0) > 0)
+                    // A new weigh-in drops the pretzel again.
+                    .id("\(r.latestLb ?? 0)-\(r.verdict)")
             }
-            if canShow {
-                HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    Text(signed)
-                        .font(.system(size: 56, weight: .light, design: .serif).monospacedDigit())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .foregroundStyle(inDeficit ? Color.accentColor : Palette.ink)
-                        .accessibilityLabel("\(energyDisplay(absGap)) \(settings.energyUnit.label) \(inDeficit ? "under" : "over") target")
-                    Text(inDeficit ? "under" : "over")
-                        .font(Theme.secondaryFont)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .foregroundStyle(Palette.inkSecondary)
-                    Spacer()
-                    Text("\(energyDisplay(today?.caloriesEaten ?? 0)) / \(energyDisplay(calorieTarget))")
-                        .font(Theme.secondaryFont)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .foregroundStyle(Palette.inkSecondary)
+            .buttonStyle(.plain)
+            .frame(maxWidth: 330)
+            .accessibilityLabel("\(dialTop(r)), \(dialBottom(r)). \(scaleNote(r))")
+            .accessibilityHint("Opens the weigh-in")
+            Text(scaleNote(r))
+                .font(Theme.text(16, .medium))
+                .foregroundStyle(Palette.onField)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
+            if today?.weightLb == nil {
+                Button("Weigh in") { Haptics.tap(); showingWeighIn = true }.buttonStyle(GoldButton())
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Theme.gutter)
+        .padding(.bottom, 20)
+    }
+
+    private func signedWeight(_ lb: Double) -> String { "\(lb < 0 ? "−" : "+")\(format(abs(lb)))" }
+
+    private func dialTop(_ r: ScaleReading) -> String {
+        guard let lb = r.latestLb else { return "HELLO" }
+        guard let change = r.changeLb else { return "\(format(lb)) \(settings.weightUnit.label.uppercased())" }
+        return "\(signedWeight(change)) \(settings.weightUnit.label.uppercased())"
+    }
+
+    private func dialBottom(_ r: ScaleReading) -> String {
+        switch r.verdict {
+        case .noWeighIn: return "STEP ON"
+        case .first: return "FIRST WEIGH-IN"
+        case .steady: return "NO REAL CHANGE"
+        case .mostlyWater: return "MOSTLY WATER"
+        case .mostlyFood: return (r.changeLb ?? 0) > 0 ? "MOSTLY FOOD" : "MOSTLY REAL"
+        case .longGap: return r.previousDate.map { "SINCE \($0.formatted(.dateTime.month(.abbreviated).day()).uppercased())" } ?? ""
+        }
+    }
+
+    private func scaleNote(_ r: ScaleReading) -> String {
+        guard let lb = r.latestLb, let date = r.latestDate else { return "Weigh in to get started." }
+        let unit = settings.weightUnit.label
+        let when = date == allSnapshots.last?.date ? "today" : "on \(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))"
+        let weight = "\(format(lb)) \(unit) \(when)."
+        guard r.verdict == .mostlyWater || r.verdict == .mostlyFood, let food = r.foodLb else {
+            return r.verdict == .mostlyWater ? "\(weight) That's too fast to be fat." : weight
+        }
+        if food * (r.changeLb ?? 0) <= 0 || format(abs(food)) == format(0) {
+            return "\(weight) What you ate doesn't explain the change."
+        }
+        return "\(weight) What you ate explains about \(format(abs(food))) \(unit) of the change."
+    }
+
+    // MARK: - Food today
+
+    private var foodCard: some View {
+        let gap = calorieGapToday, over = gap > 0
+        return VStack(alignment: .leading, spacing: 8) {
+            if let tdee = trend.estimatedTDEE {
+                let unit = settings.energyUnit == .kJ ? "kJ" : "calories"
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(energyDisplay(abs(gap)))
+                        .font(Theme.slab(50))
+                        .foregroundStyle(over ? Palette.red : Palette.ink)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                    Text(over ? "\(unit) over\nyour target" : "\(unit) left\ntoday")
+                        .font(Theme.text(16, .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                if let tdee = trend.estimatedTDEE,
-                   CalorieTarget.isHeld(maintenance: tdee, deficit: settings.dailyDeficitTarget) {
+                .accessibilityElement(children: .combine)
+                FoodBar(eaten: today?.caloriesEaten ?? 0, target: calorieTarget, burn: tdee)
+                Text("\(energyDisplay(today?.caloriesEaten ?? 0)) eaten. The mark is your target, \(energyDisplay(calorieTarget)).")
+                    .font(Theme.secondaryFont)
+                    .foregroundStyle(Palette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if CalorieTarget.isHeld(maintenance: tdee, deficit: settings.dailyDeficitTarget) {
                     Text("Target held at \(energyDisplay(CalorieTarget.minimum)) \(settings.energyUnit.label). Going lower is a doctor's call.")
                         .font(Theme.secondaryFont)
-                        .foregroundStyle(Palette.inkSecondary)
+                        .foregroundStyle(Palette.rust)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                calibratingHero
-            }
-            CalGapBars(gaps: dailyGaps, todayIndex: snapshots.count - 1) { idx in
-                guard idx < snapshots.count else { return }
-                detailDay = snapshots[idx]
-            }
-                .frame(height: 96)
-                .padding(.top, 4)
-            HStack {
-                Text("\(timeframe.rawValue) d")
-                    .font(.system(size: 11, weight: .regular).monospacedDigit())
-                    .foregroundStyle(Palette.inkSecondary.opacity(0.6))
-                Spacer()
-                Text("today")
-                    .font(.system(size: 11, weight: .regular).monospacedDigit())
-                    .foregroundStyle(Palette.inkSecondary.opacity(0.9))
+                waitingCard
             }
         }
-        .padding(20)
-        .padding(.top, 12)
-        .background(LedgerBackground(ruleCount: 2))
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .paperCard(corner: settings.cardShape.radius)
         .padding(.horizontal, Theme.gutter)
-        .padding(.bottom, 36)
+        .padding(.bottom, 20)
     }
 
-    private var calibratingHero: some View {
-        let needed = Trend.requiredWeighIns
-        let have = needed - trend.calibrationDaysRemaining
+    private var waitingCard: some View {
+        let needed = Trend.requiredWeighIns, have = max(0, needed - trend.calibrationDaysRemaining)
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .lastTextBaseline, spacing: 8) {
-                Text("—")
-                    .font(.system(size: 56, weight: .light, design: .serif).monospacedDigit())
-                    .foregroundStyle(Palette.inkSecondary)
-                Text(waitingLabel)
-                    .font(Theme.secondaryFont)
-                    .foregroundStyle(Palette.inkSecondary)
-                Spacer()
-                if trend.isCalibrating {
-                    Text("\(max(0, have)) of \(needed)")
-                        .font(.system(size: 13, weight: .medium).monospacedDigit())
-                        .foregroundStyle(Palette.inkSecondary)
-                }
-            }
+            Text(waitingLabel).font(Theme.slab(22))
             if trend.isCalibrating {
-                calibrationDots(have: max(0, have), total: needed)
+                HStack(spacing: 5) {
+                    ForEach(0..<needed, id: \.self) { i in
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(i < have ? Palette.red : Palette.paperDeep)
+                            .frame(height: 22)
+                    }
+                }
+                .accessibilityElement()
+                .accessibilityLabel("\(have) of \(needed) weigh-ins")
             }
+            Text(maintenanceFooter)
+                .font(Theme.text(16))
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var waitingLabel: String {
         switch trend.status {
-        case .needsWeighIns, .ready: return "calibrating"
-        case .needsRecentWeighIns: return "needs weigh-ins"
-        case .needsNewWeighIn: return "needs a weigh-in"
-        case .needsCalories: return "needs calories"
-        }
-    }
-
-    private func calibrationDots(have: Int, total: Int) -> some View {
-        HStack(spacing: 6) {
-            ForEach(0..<total, id: \.self) { i in
-                Circle()
-                    .fill(i < have ? Color.accentColor : Palette.ink.opacity(0.12))
-                    .frame(width: 8, height: 8)
-            }
-            Spacer()
+        case .needsWeighIns, .ready: return "Getting to know you"
+        case .needsRecentWeighIns: return "Needs more weigh-ins"
+        case .needsNewWeighIn: return "Needs a weigh-in"
+        case .needsCalories: return "Needs a few days of food"
         }
     }
 
@@ -509,14 +530,14 @@ struct DashboardView: View {
             .paperCard(corner: settings.cardShape.radius)
             if let note = proteinShortfallNote {
                 Text(note)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Palette.rust.opacity(0.85))
+                    .font(Theme.text(12, .regular))
+                    .foregroundStyle(Palette.onField)
                     .padding(.horizontal, 4)
-                    .padding(.top, 8)
+                    .padding(.top, 12)
             }
         }
         .padding(.horizontal, Theme.gutter)
-        .padding(.bottom, 36)
+        .padding(.bottom, 20)
     }
 
     private var proteinShortfallNote: String? {
@@ -528,14 +549,14 @@ struct DashboardView: View {
         guard short >= 20 else { return nil }
         let inDeficit = (today?.caloriesEaten ?? 0) <= calorieTarget
         guard inDeficit else { return nil }
-        return "Under protein target by \(short) g while in deficit. Risk of lean-mass loss."
+        return "\(short) g short of your protein target today. Eating less than you burn can cost you muscle."
     }
 
     private var cardDivider: some View {
         Rectangle()
-            .fill(Palette.ink.opacity(0.06))
+            .fill(Palette.inkFaint.opacity(0.5))
             .frame(height: Theme.hairline)
-            .padding(.leading, 18)
+            .padding(.horizontal, 18)
     }
 
     private var stepsTrailing: some View {
@@ -547,7 +568,7 @@ struct DashboardView: View {
                 .font(Theme.secondaryFont)
                 .foregroundStyle(Palette.inkSecondary)
             Image(systemName: met ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 18, weight: .regular))
+                .font(Theme.text(18, .regular))
                 .foregroundStyle(met ? Color.accentColor : Palette.inkSecondary.opacity(0.4))
                 .accessibilityLabel(met ? "Goal met" : "Goal not yet met")
         }
@@ -561,9 +582,9 @@ struct DashboardView: View {
             Text("\(arrow) \(sign)")
                 .font(Theme.secondaryFont)
                 .foregroundStyle(delta < 0 ? Color.accentColor : Palette.inkSecondary)
-            Text("\(Trend.windowDays)d")
+            Text("this week")
                 .font(Theme.secondaryFont)
-                .foregroundStyle(Palette.inkSecondary.opacity(0.6))
+                .foregroundStyle(Palette.inkSecondary)
         }
     }
 
@@ -575,18 +596,18 @@ struct DashboardView: View {
             divLine
             macroBlock(label: "Active", value: today?.activeEnergyKcal.map { "\(energyDisplay($0))" })
         }
-        .frame(height: 56)
+        .frame(minHeight: 56)
     }
 
     private var divLine: some View {
-        Rectangle().fill(Palette.ink.opacity(0.06)).frame(width: 0.5, height: 24)
+        Rectangle().fill(Palette.inkFaint.opacity(0.5)).frame(width: 0.5, height: 24)
     }
 
     private func macroBlock(label: String, grams: Double?, kcalPerG: Int) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Palette.inkSecondary)
+            Text(label).font(Theme.text(11, .regular)).foregroundStyle(Palette.inkSecondary)
             Text(grams.map { "\(Int($0)) g" } ?? "—")
-                .font(.system(size: 15, weight: .regular).monospacedDigit())
+                .font(Theme.text(15, .regular))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 18)
@@ -594,9 +615,9 @@ struct DashboardView: View {
 
     private func macroBlock(label: String, value: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Palette.inkSecondary)
+            Text(label).font(Theme.text(11, .regular)).foregroundStyle(Palette.inkSecondary)
             Text(value ?? "—")
-                .font(.system(size: 15, weight: .regular).monospacedDigit())
+                .font(Theme.text(15, .regular))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 18)
@@ -621,11 +642,11 @@ struct DashboardView: View {
                 .foregroundStyle(Palette.inkSecondary)
             if target > 0 && !met {
                 Text("−\(short)")
-                    .font(Theme.secondaryFont.weight(.medium))
-                    .foregroundStyle(Palette.rust.opacity(0.85))
+                    .font(Theme.text(15, .semibold))
+                    .foregroundStyle(Palette.rust)
             } else if met {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 18, weight: .regular))
+                    .font(Theme.text(18, .regular))
                     .foregroundStyle(Color.accentColor)
             }
         }
@@ -642,7 +663,7 @@ struct DashboardView: View {
                 .foregroundStyle(Palette.inkSecondary)
             if canShow {
                 Text(signed)
-                    .font(Theme.secondaryFont.weight(.medium))
+                    .font(Theme.text(15, .semibold))
                     .foregroundStyle(gap <= 0 ? Color.accentColor : Palette.inkSecondary)
             }
         }
@@ -650,18 +671,17 @@ struct DashboardView: View {
 
     @ViewBuilder
     private func todayRow(label: String, value: String, trailing: AnyView, action: (() -> Void)?) -> some View {
-        let content = HStack {
-            Text(label)
-                .font(Theme.labelFont)
-                .foregroundStyle(Palette.inkSecondary)
-            Spacer()
-            Text(value)
-                .font(Theme.valueFont)
-                .foregroundStyle(Palette.ink)
-            trailing
+        let name = Text(label).font(Theme.labelFont).foregroundStyle(Palette.inkSecondary)
+        let number = Text(value).font(Theme.valueFont).foregroundStyle(Palette.ink)
+        // With large text the name goes above its numbers, so none of them breaks in two.
+        let content = ViewThatFits(in: .horizontal) {
+            HStack { name; Spacer(minLength: 8); number; trailing }.lineLimit(1)
+            VStack(alignment: .leading, spacing: 4) { name; HStack { number; trailing } }.lineLimit(1).padding(.vertical, 10)
+            VStack(alignment: .leading, spacing: 4) { name; number; trailing }.lineLimit(1).minimumScaleFactor(0.7).padding(.vertical, 10)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 18)
-        .frame(height: settings.density.rowHeight)
+        .frame(minHeight: settings.density.rowHeight)
         .contentShape(Rectangle())
 
         if let action {
@@ -676,43 +696,40 @@ struct DashboardView: View {
 
     private var weightTrend: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Weight trend")
-                    .sectionLabel()
-                Spacer()
-                Text(weightRangeLabel)
-                    .sectionLabel()
-            }
-            ZStack(alignment: .topLeading) {
-                Sparkline(values: visibleTrendWeights, lineWidth: 1.4, fill: true)
-                    .frame(height: 70)
-                if let hi = smoothedHi, let lo = smoothedLo, hi != lo {
-                    VStack(alignment: .leading) {
-                        Text(format(hi))
-                            .font(.system(size: 10, weight: .regular).monospacedDigit())
-                            .foregroundStyle(Palette.inkSecondary.opacity(0.6))
-                        Spacer()
-                        Text(format(lo))
-                            .font(.system(size: 10, weight: .regular).monospacedDigit())
-                            .foregroundStyle(Palette.inkSecondary.opacity(0.6))
-                    }
-                    .frame(height: 70)
+            Text("Your weight, smoothed out").sectionLabel()
+            timeframePicker
+            Sparkline(values: visibleTrendWeights, lineWidth: 4)
+                .frame(height: 84)
+                .padding(.vertical, 4)
+                .accessibilityElement()
+                .accessibilityLabel("Weight trend, \(timeframe.rawValue) days, \(weightRangeLabel)")
+            Text(weightRangeLabel)
+                .font(Theme.secondaryFont)
+                .foregroundStyle(Palette.inkSecondary)
+            if trend.estimatedTDEE != nil {
+                Text("Food against your target").font(Theme.text(16, .bold)).padding(.top, 6)
+                CalGapBars(gaps: dailyGaps, todayIndex: snapshots.count - 1) { idx in
+                    guard idx < snapshots.count else { return }
+                    detailDay = snapshots[idx]
                 }
+                .frame(height: 96)
+                Text("Red is over, green is under. Today is last. Tap a day to fix it.")
+                    .font(Theme.secondaryFont)
+                    .foregroundStyle(Palette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            ScalePlatform()
-                .frame(height: 22)
-                .padding(.top, 2)
         }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .paperCard(corner: settings.cardShape.radius)
         .padding(.horizontal, Theme.gutter)
-        .padding(.bottom, 36)
+        .padding(.bottom, 20)
     }
 
-    private var smoothedHi: Double? { visibleTrendWeights.compactMap { $0 }.max() }
-    private var smoothedLo: Double? { visibleTrendWeights.compactMap { $0 }.min() }
-
     private var weightRangeLabel: String {
-        guard let lo = smoothedLo, let hi = smoothedHi else { return "" }
-        return "\(format(lo)) – \(format(hi)) \(settings.weightUnit.label)"
+        let seen = visibleTrendWeights.compactMap { $0 }
+        guard let from = seen.first, let to = seen.last else { return "No weigh-ins in these days." }
+        return "From \(format(from)) to \(format(to)) \(settings.weightUnit.label)"
     }
 
     private var dailyGaps: [Int] {
@@ -722,104 +739,57 @@ struct DashboardView: View {
         return snapshots.map { $0.caloriesEaten.map { $0 - calorieTarget } ?? 0 }
     }
 
-    // MARK: - Maintenance hero
+    // MARK: - What you burn
 
-    private var maintenanceHero: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Maintenance")
-                    .sectionLabel()
-                Spacer()
-                if let delta = trend.tdeeDeltaFromLastWeek { deltaPill(delta) }
+    private var maintenanceCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("What you burn in a day").sectionLabel()
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(trend.estimatedTDEE.map { energyDisplay($0) } ?? "—")
+                    .font(Theme.slab(44))
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                Text(settings.energyUnit.label).font(Theme.text(16, .semibold))
             }
-            .padding(.horizontal, Theme.gutter)
-            .padding(.bottom, 8)
-
-            BrassDialGauge(
-                needleFraction: dialNeedleFraction,
-                centerValue: trend.estimatedTDEE.map { energyDisplay($0) } ?? "—",
-                centerUnit: settings.energyUnit.label,
-                isCalibrating: trend.estimatedTDEE == nil
-            )
-            .frame(height: 260)
-            .padding(.horizontal, Theme.gutter)
-            .accessibilityElement()
-            .accessibilityLabel(dialAccessibilityLabel)
-
+            .accessibilityElement(children: .combine)
+            if let d = trend.tdeeDeltaFromLastWeek, d != 0 {
+                Text("\(energyDisplay(abs(d))) \(d < 0 ? "lower" : "higher") than a week ago")
+                    .font(Theme.text(16, .semibold))
+            }
             Text(maintenanceFooter)
                 .font(Theme.secondaryFont)
                 .foregroundStyle(Palette.inkSecondary)
-                .padding(.horizontal, Theme.gutter)
-                .padding(.top, 14)
-                .padding(.bottom, 28)
+                .fixedSize(horizontal: false, vertical: true)
+            if trend.estimatedTDEE != nil, reading.verdict == .mostlyWater {
+                Text("Today's water moves this number too. Give it a few days.")
+                    .font(Theme.text(15, .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if trend.estimatedTDEE != nil, let p = trend.projected4WeekChangeLb {
+                Hairline().padding(.vertical, 6)
+                Text("At this week's rate, \(signedWeight(p)) \(settings.weightUnit.label) in four weeks.")
+                    .font(Theme.text(16, .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .paperCard(corner: settings.cardShape.radius)
+        .padding(.horizontal, Theme.gutter)
+        .padding(.bottom, 20)
     }
 
     private var maintenanceFooter: String {
         switch trend.status {
         case .needsWeighIns(let n):
-            return "Need \(n) more \(n == 1 ? "weigh-in" : "weigh-ins") to estimate your maintenance number."
+            return "Need \(n) more \(n == 1 ? "weigh-in" : "weigh-ins") to work out what you burn."
         case .needsRecentWeighIns:
-            return "Not enough recent weigh-ins to estimate your maintenance number. It takes \(Trend.requiredWeighInsInWindow) within eight days, the latest from the past week."
+            return "Not enough recent weigh-ins to work out what you burn. It takes \(Trend.requiredWeighInsInWindow) within eight days, the latest from the past week."
         case .needsNewWeighIn:
-            return "Weigh in to get your maintenance number. It only counts food logged before your latest weigh-in."
+            return "Weigh in to see what you burn. It only counts food logged before your latest weigh-in."
         case .needsCalories(let n):
-            return "Need \(n) more \(n == 1 ? "day" : "days") of logged calories this week to estimate your maintenance number."
+            return "Need \(n) more \(n == 1 ? "day" : "days") of logged calories this week to work out what you burn."
         case .ready:
-            return "Eaten calories adjusted by your \(settings.smoothingDays)-day weight trend."
-        }
-    }
-
-    // The dial's needle reads the same "day's balance" as the cal-gap ledger above it —
-    // one instrument, the way a real utility meter reads load against a fixed scale.
-    // ±600 kcal fully deflects the needle; that is roughly 2.5x the default deficit
-    // target, wide enough that an ordinary day doesn't pin the needle at the stop.
-    private var dialNeedleFraction: Double {
-        guard trend.estimatedTDEE != nil else { return 0 }
-        return max(-1, min(1, Double(calorieGapToday) / 600.0))
-    }
-
-    private var dialAccessibilityLabel: String {
-        guard let tdee = trend.estimatedTDEE else {
-            return "Maintenance not available. \(maintenanceFooter)"
-        }
-        let gap = calorieGapToday
-        let state = gap <= 0 ? "under" : "over"
-        return "Maintenance \(energyDisplay(tdee)) \(settings.energyUnit.label). Today \(energyDisplay(abs(gap))) \(state) target."
-    }
-
-    private func deltaPill(_ d: Int) -> some View {
-        let arrow = d < 0 ? "▼" : (d > 0 ? "▲" : "·")
-        return HStack(spacing: 6) {
-            Text(arrow)
-                .font(Theme.secondaryFont)
-                .foregroundStyle(Palette.inkSecondary)
-            Text("\(energyDisplay(abs(d))) wk-over-wk")
-                .font(Theme.secondaryFont)
-                .foregroundStyle(Palette.inkSecondary)
-        }
-    }
-
-    // MARK: - Projected row
-
-    private var projectedRow: some View {
-        VStack(spacing: 0) {
-            Hairline().padding(.leading, Theme.gutter)
-            HStack {
-                Text("Projected 4-wk")
-                    .font(Theme.labelFont)
-                    .foregroundStyle(Palette.inkSecondary)
-                Spacer()
-                let p = trend.estimatedTDEE == nil ? nil : trend.projected4WeekChangeLb
-                Text(p.map { "\($0 < 0 ? "−" : "+")\(format(abs($0))) \(settings.weightUnit.label)" } ?? "—")
-                    .font(.system(size: 19, weight: .regular, design: .serif).monospacedDigit())
-                    .foregroundStyle((p ?? 0) < 0 ? Color.accentColor : Palette.ink)
-                Text("@ pace")
-                    .font(Theme.secondaryFont)
-                    .foregroundStyle(Palette.inkSecondary.opacity(0.6))
-            }
-            .padding(.horizontal, Theme.gutter)
-            .frame(height: Theme.rowHeight)
+            return "Worked out from a week of food and your \(settings.smoothingDays)-day weight trend."
         }
     }
 

@@ -16,35 +16,35 @@ struct UndoBanner: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Palette.ink)
             Text(action.label)
-                .font(.system(size: 14, weight: .medium))
+                .font(Theme.text(14, .medium))
             Spacer()
             Button {
                 Haptics.tap()
                 action.undo()
                 onDismiss()
             } label: {
-                Text("Undo")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                Text("Undo").underline()
+                    .font(Theme.text(14, .semibold))
+                    .foregroundStyle(Palette.ink)
             }
             .buttonStyle(.plain)
             Button {
                 onDismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Palette.inkSecondary)
-                    .frame(width: 24, height: 24)
+                    .font(Theme.text(12, .medium))
+                    .foregroundStyle(Palette.ink)
+                    .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.vertical, 8)
         .background(
-            Capsule().fill(Palette.paperLit)
-                .shadow(color: Color.black.opacity(0.15), radius: 12, y: 4)
+            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.gold)
+                .shadow(color: Palette.fieldDeep, radius: 0, x: 3, y: 4)
         )
         .padding(.horizontal, 20)
         .padding(.bottom, 16)
